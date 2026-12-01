@@ -45,6 +45,22 @@ final class IndexNameTest extends TestCase {
 	}
 
 	/**
+	 * A cut that falls on an underscore leaves no `__`, which BerlinDB would
+	 * fold into one, so the index in the table would have another name.
+	 */
+	public function test_a_cut_on_an_underscore_leaves_no_double_one(): void {
+		$covering = [ 'type', 'date_created', 'user_id', 'country', 'device', 'browser', 'os', 'ip', 'username', 'via' ];
+
+		$this->assertSame( '_', substr( implode( '_', $covering ), 54, 1 ), 'The cut falls on one.' );
+
+		$name = Columns::index_name( $covering );
+
+		$this->assertStringNotContainsString( '__', $name );
+		$this->assertSame( (string) preg_replace( '/_+/', '_', $name ), $name );
+		$this->assertSame( 'type_date_created_user_id_country_device_browser_os_ip_' . substr( md5( implode( '_', $covering ) ), 0, 8 ), $name );
+	}
+
+	/**
 	 * A prefix length is part of the index and not of its name.
 	 */
 	public function test_a_prefix_length_is_left_out_of_the_name(): void {

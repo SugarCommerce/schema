@@ -192,6 +192,11 @@ final class Columns {
 	 * and ends with eight of its own hash, so it stays the same on every
 	 * run and two such indexes on one table cannot share a name.
 	 *
+	 * A cut that ends on an underscore drops it: BerlinDB folds `__` into
+	 * one when it creates the index, so the name written here would not
+	 * be the name in the table, and anything asking for the index by
+	 * name (`FORCE INDEX`) would name one that is not there.
+	 *
 	 * A column indexed by its first characters, `path(191)`, is named
 	 * without them: `path`.
 	 *
@@ -207,7 +212,7 @@ final class Columns {
 			return $name;
 		}
 
-		return substr( $name, 0, self::NAME_LIMIT - 9 ) . '_' . substr( md5( $name ), 0, 8 );
+		return rtrim( substr( $name, 0, self::NAME_LIMIT - 9 ), '_' ) . '_' . substr( md5( $name ), 0, 8 );
 	}
 
 	/**

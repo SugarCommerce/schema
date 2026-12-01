@@ -136,7 +136,7 @@ final class Classes {
 				. "\t\t);";
 		}
 
-		$body = $this->head( "Registering this plugin's own components.", "{$ns}\\Components", "{$ns}\\Queries" )
+		$body = $this->head( "Registering this plugin's own components.", "{$ns}\\Components", "{$ns}\\Queries", "{$ns}\\Rows", "{$ns}\\Schemas", "{$ns}\\Tables" )
 			. strtr(
 				Template::get( 'components' ),
 				[
@@ -165,17 +165,21 @@ final class Classes {
 	}
 
 	/**
-	 * The file header every class shares.
+	 * The file header every class shares: the namespace, every import
+	 * together, then the guard -- nothing between the imports, so a file
+	 * reads as PSR-12 and the plugin's own files do.
 	 *
 	 * @param string $desc What the file is.
 	 * @param string $ns   Its namespace.
-	 * @param string $use  The one class it imports.
+	 * @param string ...$uses What it imports, in order.
 	 *
 	 * @return string
 	 * @since 1.0.0
 	 */
-	private function head( string $desc, string $ns, string $use ): string {
-		return Header::file( $this->config, $desc, $ns ) . "\nnamespace {$ns};\n\nuse {$use};\n\ndefined( 'ABSPATH' ) || exit;\n";
+	private function head( string $desc, string $ns, string ...$uses ): string {
+		$imports = implode( '', array_map( static fn( string $use ): string => "use {$use};\n", $uses ) );
+
+		return Header::file( $this->config, $desc, $ns ) . "\nnamespace {$ns};\n\n{$imports}\ndefined( 'ABSPATH' ) || exit;\n";
 	}
 
 	/**

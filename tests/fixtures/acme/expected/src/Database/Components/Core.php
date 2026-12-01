@@ -11,11 +11,11 @@
 namespace Acme\Database\Components;
 
 use Acme\Database\Queries;
-
-defined( 'ABSPATH' ) || exit;
 use Acme\Database\Rows;
 use Acme\Database\Schemas;
 use Acme\Database\Tables;
+
+defined( 'ABSPATH' ) || exit;
 
 /**
  * The components Acme ships with.

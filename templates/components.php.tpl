@@ -1,6 +1,3 @@
-use {ns}\Rows;
-use {ns}\Schemas;
-use {ns}\Tables;
 
 /**
  * {summary}

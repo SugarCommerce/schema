@@ -60,6 +60,35 @@ final class GoldenTest extends TestCase {
 	}
 
 	/**
+	 * Every import comes before the ABSPATH guard, together: a file reads
+	 * namespace, imports, guard, as PSR-12 has it and the plugin's own
+	 * files do. The components file had the guard between its imports.
+	 *
+	 * @param string $file Relative path.
+	 *
+	 * @return void
+	 */
+	#[DataProvider( 'expected' )]
+	public function test_every_import_comes_before_the_guard( string $file ): void {
+		$dir = $this->acme();
+
+		( new Generator( Config::load( $dir ) ) )->generate();
+
+		$lines = explode( "\n", (string) file_get_contents( "{$dir}/{$file}" ) );
+		$guard = array_search( "defined( 'ABSPATH' ) || exit;", $lines, true );
+		$uses  = array_keys( array_filter( $lines, static fn( string $line ): bool => str_starts_with( $line, 'use ' ) ) );
+
+		if ( false === $guard || [] === $uses ) {
+			$this->addToAssertionCount( 1 );
+
+			return;
+		}
+
+		$this->assertLessThan( $guard, max( $uses ), "{$file}: an import after the guard." );
+		$this->assertSame( range( min( $uses ), max( $uses ) ), $uses, "{$file}: the imports are not together." );
+	}
+
+	/**
 	 * Nothing is written that is not expected.
 	 *
 	 * @return void

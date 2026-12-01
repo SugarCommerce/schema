@@ -90,14 +90,19 @@ final class Kinds {
 	 *
 	 * BerlinDB hands a callback the value and nothing else, so a function
 	 * that also wants the column's length cannot be named directly. Those
-	 * columns get a one-line static method on their Schema class --
-	 * shape_{column}() -- that passes the length on, and the column names
-	 * that.
+	 * columns get a one-line adapter that passes the length on, and the
+	 * column names that: a static method on their Schema class --
+	 * shape_{column}() -- or, with `"shapes": "functions"`, a function in
+	 * their table's functions file, {function_prefix}_shape_{table}_{column}(),
+	 * so a Schema class declares columns and nothing else.
 	 *
-	 * @param array<string, mixed> $column The column.
+	 * @param array<string, mixed> $column The column; `_owner` is the
+	 *                                     singular of its table, for the
+	 *                                     function's name.
 	 *
-	 * @return array{0: string|null, 1: array{0: string, 1: string, 2: string}|null}
-	 *         The `validate` value, and [ column, function, length ] for an adapter.
+	 * @return array{0: string|null, 1: array{0: string, 1: string, 2: string, 3?: string}|null}
+	 *         The `validate` value, and [ column, function, length ] for an
+	 *         adapter -- with the adapter function's name, when it is one.
 	 * @throws GeneratorException When the column names a kind nobody configured.
 	 * @since 1.0.0
 	 */
@@ -124,6 +129,15 @@ final class Kinds {
 		$length = $column['length'] ?? null;
 
 		if ( $wants_length && Value::truthy( $length ) && ! in_array( $column['type'], (array) $this->config->get( 'texts' ), true ) ) {
+			if ( 'functions' === $this->config->get( 'shapes' ) ) {
+				$adapter = $this->shape_function( (string) ( $column['_owner'] ?? '' ), (string) $column['name'] );
+
+				return [
+					"'{$adapter}'",
+					[ (string) $column['name'], $function, Value::text( $length ), $adapter ],
+				];
+			}
+
 			return [
 				"array( self::class, 'shape_{$column['name']}' )",
 				[ (string) $column['name'], $function, Value::text( $length ) ],
@@ -131,6 +145,19 @@ final class Kinds {
 		}
 
 		return [ "'{$function}'", null ];
+	}
+
+	/**
+	 * The name of a column's adapter function.
+	 *
+	 * @param string $owner  The singular of the column's table; '' for none.
+	 * @param string $column The column.
+	 *
+	 * @return string `acme_shape_ticket_title`.
+	 * @since 1.0.0
+	 */
+	public function shape_function( string $owner, string $column ): string {
+		return implode( '_', array_filter( [ (string) $this->config->get( 'function_prefix' ), 'shape', $owner, $column ], 'strlen' ) );
 	}
 
 	/**

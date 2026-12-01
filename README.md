@@ -140,8 +140,12 @@ column has a *kind*, and each kind a function:
 }
 ```
 
-A kind with `"length": true` also needs the column's length, so the Schema
-class gets a `shape_{column}()` method that passes it on. The kind is worked
+A kind with `"length": true` also needs the column's length, which BerlinDB
+does not hand a callback, so the column names a one-line adapter that passes
+it on: a `shape_{column}()` method on the Schema class, or -- with
+`"shapes": "functions"` -- a function in the table's functions file,
+`{function_prefix}_shape_{singular}_{column}()`, so the Schema class declares
+columns and nothing else. The kind is worked
 out by `rules`, the first that matches deciding. The defaults: datetimes are
 `datetime`; `tinyint(1)` is `flag`; integers named `*_id` are `id`,
 `amount`/`total`/`amount_*`/`*_amount`/`*_fee`/`*_net` are `amount`, any other
@@ -237,6 +241,7 @@ file, then `--config=file.json`, each over the one before.
 | `initial_version` | `1` | A new table's version, and every meta table's |
 | `command` | `vendor/bin/schema generate` | What each Schema class says to run instead of editing it |
 | `kinds`, `rules`, `texts` | see above | |
+| `shapes` | `methods` | Where a length-taking callback's adapter goes: `methods` on the Schema class, or `functions` in the functions file |
 
 The generated files are already in the WordPress coding standards' format,
 so `phpcbf` leaves them alone.

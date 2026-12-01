@@ -94,7 +94,58 @@ final class Functions {
 			$body .= strtr( Template::get( 'meta-functions' ), $vars );
 		}
 
+		$body .= $this->shapes( $table );
+
 		return Header::since( $this->config, $body );
+	}
+
+	/**
+	 * The adapter functions a table's columns name, with `"shapes":
+	 * "functions"`: one a column whose callback wants its length.
+	 *
+	 * @param array<string, mixed> $table The table's definition.
+	 *
+	 * @return string
+	 * @throws \SugarCommerce\Schema\GeneratorException When a column names a kind nobody configured.
+	 * @since 1.0.0
+	 */
+	private function shapes( array $table ): string {
+		if ( 'functions' !== $this->config->get( 'shapes' ) ) {
+			return '';
+		}
+
+		$sing    = (string) $table['singular'];
+		$kinds   = new Kinds( $this->config );
+		$columns = Columns::owned( Columns::base( $table ), $sing );
+
+		if ( Value::truthy( $table['meta'] ?? false ) ) {
+			$columns = array_merge( $columns, Columns::owned( Columns::meta( $this->config->get( 'prefix' ) . "_{$sing}_id" ), "{$sing}meta" ) );
+		}
+
+		$out = '';
+
+		foreach ( $columns as $column ) {
+			[ , $adapter ] = $kinds->shaper( $column );
+
+			if ( null === $adapter || ! isset( $adapter[3] ) ) {
+				continue;
+			}
+
+			[ $name, $function, $length, $adapter_name ] = $adapter;
+
+			$out .= strtr(
+				Template::get( 'shape-function' ),
+				[
+					'{adapter}'  => $adapter_name,
+					'{name}'     => $name,
+					'{function}' => $function,
+					'{length}'   => $length,
+					'{table}'    => str_replace( '_', ' ', $sing ),
+				]
+			);
+		}
+
+		return $out;
 	}
 
 	/**

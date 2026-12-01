@@ -94,6 +94,7 @@ final class Config {
 		'initial_version'   => '1',
 		'command'           => 'vendor/bin/schema generate',
 		'texts'             => self::TEXTS,
+		'shapes'            => 'methods',
 		'kinds'             => [],
 		'rules'             => null,
 	];
@@ -371,6 +372,12 @@ final class Config {
 		}
 
 		$v['kinds'] = self::kinds( (array) $v['kinds'] );
+
+		// Where a column's length-taking callback lives: a static method on
+		// its Schema class, or a function in its table's functions file.
+		if ( ! in_array( $v['shapes'], [ 'methods', 'functions' ], true ) ) {
+			throw new GeneratorException( 'shapes must be "methods" or "functions", not ' . var_export( $v['shapes'], true ) . '.' );
+		}
 
 		if ( null === $v['rules'] ) {
 			$v['rules'] = self::default_rules();

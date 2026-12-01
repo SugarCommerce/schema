@@ -177,6 +177,80 @@ final class KindsTest extends TestCase {
 	}
 
 	/**
+	 * With `"shapes": "functions"`, a column that wants its length names a
+	 * function of its table's, not a method on its Schema class.
+	 *
+	 * @return void
+	 */
+	public function test_an_adapter_can_be_a_function(): void {
+		$kinds = $this->kinds( [ 'shapes' => 'functions' ] );
+
+		$this->assertSame(
+			[ "'acme_shape_ticket_title'", [ 'title', 'acme_text', '200', 'acme_shape_ticket_title' ] ],
+			$kinds->shaper( [ 'name' => 'title', 'type' => 'varchar', 'length' => 200, '_owner' => 'ticket' ] )
+		);
+		$this->assertSame( [ "'acme_id'", null ], $kinds->shaper( [ 'name' => 'customer_id', 'type' => 'bigint', 'length' => 20, '_owner' => 'ticket' ] ), 'A callback that takes no length is still named outright.' );
+	}
+
+	/**
+	 * Generated that way, the Schema class holds columns and nothing else,
+	 * the functions file declares each adapter its columns name, and both
+	 * are PHP that parses.
+	 *
+	 * @return void
+	 */
+	public function test_a_table_generated_with_function_adapters(): void {
+		$dir = $this->plugin(
+			[
+				'tickets' => [
+					'singular'      => 'ticket',
+					'alias'         => 't',
+					'meta'          => false,
+					'functions_dir' => 'tickets',
+					'columns'       => [
+						[ 'name' => 'title', 'type' => 'varchar', 'length' => 200, 'default' => '' ],
+						[ 'name' => 'status', 'type' => 'varchar', 'length' => 20, 'default' => 'open' ],
+					],
+				],
+			],
+			[
+				'shapes' => 'functions',
+				'kinds'  => [
+					'text' => [ 'function' => 'acme_text', 'length' => true ],
+					'key'  => [ 'function' => 'acme_key', 'length' => true ],
+				],
+			]
+		);
+
+		( new \SugarCommerce\Schema\Generator( \SugarCommerce\Schema\Config::load( $dir ) ) )->generate();
+
+		$schema    = (string) file_get_contents( "{$dir}/src/Database/Schemas/Tickets.php" );
+		$functions = (string) file_get_contents( "{$dir}/functions/tickets/tickets.php" );
+
+		$this->assertStringNotContainsString( 'function shape_', $schema );
+		$this->assertMatchesRegularExpression( "/'validate'\\s+=> 'acme_shape_ticket_title'/", $schema );
+		$this->assertMatchesRegularExpression( "/'validate'\\s+=> 'acme_shape_ticket_status'/", $schema );
+		$this->assertStringContainsString( "function acme_shape_ticket_title( \$value ) {\n\treturn acme_text( \$value, 200 );", $functions );
+		$this->assertStringContainsString( "function acme_shape_ticket_status( \$value ) {\n\treturn acme_key( \$value, 20 );", $functions );
+
+		foreach ( [ "{$dir}/src/Database/Schemas/Tickets.php", "{$dir}/functions/tickets/tickets.php" ] as $file ) {
+			exec( escapeshellarg( PHP_BINARY ) . ' -l ' . escapeshellarg( $file ) . ' 2>&1', $output, $status );
+			$this->assertSame( 0, $status, implode( "\n", $output ) );
+		}
+	}
+
+	/**
+	 * Anything else for `shapes` is refused when the settings are read.
+	 *
+	 * @return void
+	 */
+	public function test_an_unknown_shapes_setting_is_refused(): void {
+		$this->expectException( GeneratorException::class );
+
+		self::config( $this->folder(), [ 'shapes' => 'closures' ] );
+	}
+
+	/**
 	 * A signed number says so, and the Schema class writes it out.
 	 *
 	 * @return void

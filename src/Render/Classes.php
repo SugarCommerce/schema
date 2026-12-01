@@ -86,12 +86,12 @@ final class Classes {
 		$why    = Value::truthy( $table['why'] ?? null ) ? Value::comment( Value::text( $table['why'] ) ) : ucfirst( str_replace( '_', ' ', $plural ) ) . '.';
 		$out    = [];
 
-		$out[ "{$dir}/Schemas/{$many}.php" ] = $this->schema_class( $many, $why, Columns::base( $table ), Columns::indexes( $table ) );
+		$out[ "{$dir}/Schemas/{$many}.php" ] = $this->schema_class( $many, $why, Columns::owned( Columns::base( $table ), $sing ), Columns::indexes( $table ) );
 		$out[ "{$dir}/Tables/{$many}.php" ]  = $this->table_class( $many, $plural, $why, self::fqn_literal( "{$ns}\\Schemas\\{$many}" ), $version );
 
 		if ( Value::truthy( $table['meta'] ?? false ) ) {
 			$key     = $this->config->get( 'prefix' ) . "_{$sing}_id";
-			$columns = Columns::meta( $key );
+			$columns = Columns::owned( Columns::meta( $key ), "{$sing}meta" );
 			$indexes = Columns::meta_indexes( $key );
 
 			$out[ "{$dir}/Schemas/{$single}Meta.php" ] = $this->schema_class( "{$single}Meta", "Columns for the {$sing}meta table.", $columns, $indexes );
@@ -220,6 +220,11 @@ final class Classes {
 	 * @since 1.0.0
 	 */
 	private function adapters( array $columns ): string {
+		// Written as functions instead, in the table's functions file.
+		if ( 'functions' === $this->config->get( 'shapes' ) ) {
+			return '';
+		}
+
 		$out = '';
 
 		foreach ( $columns as $column ) {

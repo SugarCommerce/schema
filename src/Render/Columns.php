@@ -356,6 +356,20 @@ final class Columns {
 	}
 
 	/**
+	 * Columns, each told which table it belongs to, by the table's singular:
+	 * what names a column's adapter function.
+	 *
+	 * @param array<int, array<string, mixed>> $columns The columns.
+	 * @param string                           $owner   The table's singular.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 * @since 1.0.0
+	 */
+	public static function owned( array $columns, string $owner ): array {
+		return array_map( static fn( array $column ): array => $column + [ '_owner' => $owner ], $columns );
+	}
+
+	/**
 	 * One index, as the Schema class declares it.
 	 *
 	 * @param array<string, mixed> $index The index.

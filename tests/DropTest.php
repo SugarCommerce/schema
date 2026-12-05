@@ -31,11 +31,23 @@ final class DropTest extends TestCase {
 				'orders' => [
 					'singular' => 'order',
 					'drop'     => true,
-					'columns'  => [ [ 'name' => 'title', 'type' => 'varchar', 'length' => 20 ] ],
+					'columns'  => [
+						[
+							'name'   => 'title',
+							'type'   => 'varchar',
+							'length' => 20,
+						],
+					],
 				],
 				'notes'  => [
 					'singular' => 'note',
-					'columns'  => [ [ 'name' => 'body', 'type' => 'varchar', 'length' => 20 ] ],
+					'columns'  => [
+						[
+							'name'   => 'body',
+							'type'   => 'varchar',
+							'length' => 20,
+						],
+					],
 				],
 			]
 		);

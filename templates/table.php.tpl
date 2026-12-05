@@ -63,5 +63,5 @@ final class {name} extends {base} {
 	 * @var array
 	 * @since 1.0.0
 	 */
-	protected $upgrades = array();
+	protected $upgrades = array();{reconcile}
 }

@@ -180,6 +180,12 @@ MySQL never hears of -- `kind`, `sanitize`, `default_function`, `transition`
 a removed column stays and a changed type is not applied; `reconcile`
 reports both.
 
+A table with `"drop": true` drops as well: its Table class gets BerlinDB's
+`$reconcile = array( 'add', 'drop' )`, so a column or an index taken out of
+the schema leaves an existing table at the version that took it out --
+the upgrade with no routine of its own. A column dropped takes its values
+with it, so it is opt-in per table.
+
 ## Hand-written code
 
 Generated files are rewritten on every run, so what a row can be asked

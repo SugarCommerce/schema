@@ -87,7 +87,7 @@ final class Classes {
 		$out    = [];
 
 		$out[ "{$dir}/Schemas/{$many}.php" ] = $this->schema_class( $many, $why, Columns::owned( Columns::base( $table ), $sing ), Columns::indexes( $table ) );
-		$out[ "{$dir}/Tables/{$many}.php" ]  = $this->table_class( $many, $plural, $why, self::fqn_literal( "{$ns}\\Schemas\\{$many}" ), $version );
+		$out[ "{$dir}/Tables/{$many}.php" ]  = $this->table_class( $many, $plural, $why, self::fqn_literal( "{$ns}\\Schemas\\{$many}" ), $version, Value::truthy( $table['drop'] ?? false ) );
 
 		if ( Value::truthy( $table['meta'] ?? false ) ) {
 			$key     = $this->config->get( 'prefix' ) . "_{$sing}_id";
@@ -261,11 +261,12 @@ final class Classes {
 	 * @param string $desc    What it is for.
 	 * @param string $schema  The Schema class, as a PHP string literal's contents.
 	 * @param string $version Its version.
+	 * @param bool   $drop    Whether an upgrade drops what the schema removed.
 	 *
 	 * @return string
 	 * @since 1.0.0
 	 */
-	private function table_class( string $name, string $table, string $desc, string $schema, string $version ): string {
+	private function table_class( string $name, string $table, string $desc, string $schema, string $version, bool $drop = false ): string {
 		$base = $this->config->get( 'bases' )['table'];
 
 		return $this->since(
@@ -280,6 +281,7 @@ final class Classes {
 					'{schema}'      => $schema,
 					'{schema_file}' => (string) $this->config->get( 'schema' ),
 					'{version}'     => $version,
+					'{reconcile}'   => $drop ? strtr( Template::get( 'reconcile' ), [ '{schema_file}' => (string) $this->config->get( 'schema' ) ] ) : '',
 				]
 			)
 		);

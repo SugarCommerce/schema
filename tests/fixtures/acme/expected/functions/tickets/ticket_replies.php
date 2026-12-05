@@ -68,6 +68,36 @@ function acme_get_ticket_reply_by( string $field = '', $value = '' ) {
 }
 
 /**
+ * Get ticket replies by id, many at once.
+ *
+ * The ones not read yet this request are read in one query, and an id
+ * with no row is remembered as having none. Each is filtered as
+ * acme_get_ticket_reply() filters it.
+ *
+ * @param array<int, int> $ids The ids.
+ *
+ * @return array<int, TicketReplyRow> By id, in the order asked; an id with no
+ *                               row left out.
+ * @since 1.0.0
+ */
+function acme_get_ticket_replies_by_id( array $ids ): array {
+	$ids   = array_values( array_unique( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => $id > 0 ) ) );
+	$found = array() === $ids ? array() : ( new TicketReply() )->get_items_by_id( $ids );
+	$items = array();
+
+	foreach ( $ids as $id ) {
+		/** This filter is documented in this file, acme_get_ticket_reply(). */
+		$item = apply_filters( 'acme_get_ticket_reply', $found[ $id ] ?? false, $id );
+
+		if ( $item ) {
+			$items[ $id ] = $item;
+		}
+	}
+
+	return $items;
+}
+
+/**
  * Get one field from a ticket reply, without hydrating the whole row.
  *
  * @param int    $id    The ticket reply id.

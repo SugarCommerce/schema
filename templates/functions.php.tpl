@@ -59,6 +59,36 @@ function {fp}_get_{sing}_by( string $field = '', $value = '' ) {
 }
 
 /**
+ * Get {labels} by id, many at once.
+ *
+ * The ones not read yet this request are read in one query, and an id
+ * with no row is remembered as having none. Each is filtered as
+ * {fp}_get_{sing}() filters it.
+ *
+ * @param array<int, int> $ids The ids.
+ *
+ * @return array<int, {Sing}Row> By id, in the order asked; an id with no
+ *                               row left out.
+ * @since 1.0.0
+ */
+function {fp}_get_{plural}_by_id( array $ids ): array {
+	$ids   = array_values( array_unique( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => $id > 0 ) ) );
+	$found = array() === $ids ? array() : ( new {Sing}() )->get_items_by_id( $ids );
+	$items = array();
+
+	foreach ( $ids as $id ) {
+		/** This filter is documented in this file, {fp}_get_{sing}(). */
+		$item = apply_filters( '{hp}_get_{sing}', $found[ $id ] ?? false, $id );
+
+		if ( $item ) {
+			$items[ $id ] = $item;
+		}
+	}
+
+	return $items;
+}
+
+/**
  * Get one field from {a} {label}, without hydrating the whole row.
  *
  * @param int    $id    The {label} id.

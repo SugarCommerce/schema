@@ -25,6 +25,10 @@ two are meant to be used together.
   class that registers them
 * Generate `{prefix}_get_order()`, `_add_`, `_update_`, `_delete_`, `_count_`
   and the meta functions, each with a filter or a before/after action pair
+* Generate `{prefix}_get_orders_by_id( $ids )`: many rows by id, the ones not
+  read yet in one query and an id with no row remembered as having none
+  (the query base's `get_items_by_id()`, sugarcommerce/data), each filtered
+  as `_get_order()` filters one
 * Generate the figures a report or an add-on needs without SQL:
   `{prefix}_get_order_counts( $args, 'status' )` (how many of each status, one
   `GROUP BY` query) and `{prefix}_get_order_stats( 'sum', 'amount_total', $args )`

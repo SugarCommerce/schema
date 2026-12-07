@@ -260,14 +260,15 @@ class Ticket extends Row {
 	public $date_modified;
 
 	/**
-	 * A row as the database returns it, with its id made an integer.
+	 * Finish a row made from what the database returned: its id an
+	 * integer. In init(), not a constructor, so a query can make the row
+	 * without configuring it (sugarcommerce/data's Hydrate).
 	 *
-	 * @param mixed $item Row from the database.
-	 *
+	 * @return void
 	 * @since 1.0.0
 	 */
-	public function __construct( $item ) {
-		parent::__construct( $item );
+	protected function init(): void {
+		parent::init();
 
 		$this->id = (int) $this->id;
 	}

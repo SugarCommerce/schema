@@ -3,6 +3,36 @@
 /**
  * Generate a plugin's BerlinDB tables and CRUD functions from one JSON file.
  *
+ * Run from the plugin's folder after changing its schema, and commit what
+ * it writes; CI runs `check`. The work is done by Cli::main().
+ *
+ * Usage:
+ *   vendor/bin/schema generate [--only=table,...]
+ *   vendor/bin/schema check
+ *   vendor/bin/schema reconcile [--apply] [--drop] [--force] [--wp=path]
+ *
+ * Options:
+ *   --only=table,...    generate: write only these tables' files
+ *   --apply             reconcile: change the live tables to match
+ *   --drop              reconcile: with --apply, remove columns and empty
+ *                       tables the schema no longer declares
+ *   --force             reconcile: drop a column even when it holds values
+ *   --wp=path           reconcile: the WordPress folder (default: the
+ *                       nearest one above the plugin)
+ *   --root=path         the plugin folder (default: the current folder)
+ *   --config=file.json  settings over composer.json's extra.schema
+ *
+ * Environment:
+ *   None.
+ *
+ * Exit status:
+ *   0  done: every generated file is up to date (`check`), or every table
+ *      matches the schema (`reconcile`)
+ *   1  a generated file is out of date (`check`); a table had drifted, was
+ *      missing or was left over (`reconcile`); the schema or settings are
+ *      wrong, writing would overwrite code written by hand, or WordPress
+ *      or the autoloader could not be found
+ *
  * @package SugarCommerce\Schema
  */
 

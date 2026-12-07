@@ -115,7 +115,8 @@ final class Config {
 	private array $values;
 
 	/**
-	 * Constructor.
+	 * Settings for one project: the given values over the defaults, with
+	 * the kinds checked.
 	 *
 	 * @param string               $root   The project root.
 	 * @param array<string, mixed> $values Settings, over the defaults.

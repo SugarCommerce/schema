@@ -36,7 +36,7 @@ use SugarCommerce\Schema\Support\Value;
 final class Kinds {
 
 	/**
-	 * Constructor.
+	 * What one project's columns hold, from its settings' kinds.
 	 *
 	 * @param Config $config The settings.
 	 *

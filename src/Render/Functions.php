@@ -34,7 +34,7 @@ use SugarCommerce\Schema\Support\Value;
 final class Functions {
 
 	/**
-	 * Constructor.
+	 * A renderer of one project's CRUD functions.
 	 *
 	 * @param Config $config The settings.
 	 *

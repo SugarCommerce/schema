@@ -55,7 +55,8 @@ final class Classes {
 	private readonly Columns $columns;
 
 	/**
-	 * Constructor.
+	 * A renderer of one project's table classes, with the column and kind
+	 * renderers it draws on.
 	 *
 	 * @param Config $config The settings.
 	 *
@@ -385,7 +386,7 @@ final class Classes {
 		$props  = [];
 
 		foreach ( Columns::base( $table ) as $column ) {
-			$props[] = "\t/**\n\t * @var mixed\n\t * @since 1.0.0\n\t */\n\tpublic \${$column['name']};\n";
+			$props[] = "\t/**\n\t * The `{$column['name']}` column, as the database returns it.\n\t *\n\t * @var mixed\n\t * @since 1.0.0\n\t */\n\tpublic \${$column['name']};\n";
 		}
 
 		$concern = is_file( $this->config->path( $this->config->get( 'paths' )['concerns'] . "/{$single}.php" ) )

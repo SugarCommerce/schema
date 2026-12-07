@@ -10,7 +10,7 @@
 class {name} extends {base} {
 
 	/**
-	 * Columns.
+	 * The table's columns, as BerlinDB declares them.
 	 *
 	 * @var array
 	 * @since 1.0.0
@@ -22,7 +22,7 @@ class {name} extends {base} {
 	);
 
 	/**
-	 * Indexes.
+	 * The table's indexes.
 	 *
 	 * BerlinDB 3.0 builds CREATE TABLE from these, and does not derive
 	 * PRIMARY from a column's flag -- it has to be declared here or the

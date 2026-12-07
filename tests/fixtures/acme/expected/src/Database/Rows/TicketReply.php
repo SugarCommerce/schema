@@ -26,55 +26,71 @@ defined( 'ABSPATH' ) || exit;
 class TicketReply extends Row {
 
 	/**
+	 * The `id` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $id;
 
 	/**
+	 * The `ticket_id` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $ticket_id;
 
 	/**
+	 * The `content` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $content;
 
 	/**
+	 * The `status` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $status;
 
 	/**
+	 * The `token` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $token;
 
 	/**
+	 * The `user_id` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $user_id;
 
 	/**
+	 * The `date_created` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $date_created;
 
 	/**
+	 * The `date_modified` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $date_modified;
 
 	/**
-	 * Constructor.
+	 * A row as the database returns it, with its id made an integer.
 	 *
 	 * @param mixed $item Row from the database.
 	 *

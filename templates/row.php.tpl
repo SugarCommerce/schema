@@ -12,7 +12,7 @@ class {single} extends {base} {
 {concern}
 {props}
 	/**
-	 * Constructor.
+	 * A row as the database returns it, with its id made an integer.
 	 *
 	 * @param mixed $item Row from the database.
 	 *

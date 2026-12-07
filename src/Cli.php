@@ -29,7 +29,7 @@ namespace SugarCommerce\Schema;
 final class Cli {
 
 	/**
-	 * Usage.
+	 * What `schema` with no command, or an unknown one, prints.
 	 *
 	 * @since 1.0.0
 	 */
@@ -78,7 +78,8 @@ TXT;
 	}
 
 	/**
-	 * `generate`.
+	 * `generate`: write every generated file and the lock file, or only
+	 * those of the tables named with `--only`.
 	 *
 	 * @param Config               $config  The settings.
 	 * @param array<string, mixed> $options The options.
@@ -109,7 +110,8 @@ TXT;
 	}
 
 	/**
-	 * `check`.
+	 * `check`: list each generated file that is out of date with the
+	 * schema, and fail when there is one.
 	 *
 	 * @param Config $config The settings.
 	 *
@@ -136,7 +138,8 @@ TXT;
 	}
 
 	/**
-	 * `reconcile`.
+	 * `reconcile`: compare the live tables with the schema, and change them
+	 * when told to.
 	 *
 	 * WordPress is loaded by the `schema` script before this runs, at file
 	 * scope -- wp-config.php sets globals, and included from inside a method

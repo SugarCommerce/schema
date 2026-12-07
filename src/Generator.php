@@ -143,7 +143,7 @@ final class Generator {
 	private readonly Versions $versions;
 
 	/**
-	 * Constructor.
+	 * A generator for one project, with its schema read and checked.
 	 *
 	 * @param Config        $config The settings.
 	 * @param \Closure|null $today  Today as YYYYMMDD, for tests.

@@ -40,10 +40,12 @@ use SugarCommerce\Schema\Support\Json;
 final class Versions {
 
 	/**
-	 * Constructor.
+	 * Versions starting from an initial one, a moved table's dated today.
 	 *
-	 * @param string   $initial The version a table is given the first time.
-	 * @param \Closure $today   Today's date as YYYYMMDD; injectable for tests.
+	 * @param string        $initial The version a table is given the first
+	 *                               time.
+	 * @param \Closure|null $today   Today's date as YYYYMMDD; injectable for
+	 *                               tests. The clock when null.
 	 *
 	 * @since 1.0.0
 	 */

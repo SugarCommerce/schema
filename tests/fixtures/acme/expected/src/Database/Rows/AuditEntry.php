@@ -26,49 +26,63 @@ defined( 'ABSPATH' ) || exit;
 class AuditEntry extends Row {
 
 	/**
+	 * The `id` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $id;
 
 	/**
+	 * The `object_type` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $object_type;
 
 	/**
+	 * The `object_id` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $object_id;
 
 	/**
+	 * The `total` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $total;
 
 	/**
+	 * The `date_seen` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $date_seen;
 
 	/**
+	 * The `date_created` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $date_created;
 
 	/**
+	 * The `date_modified` column, as the database returns it.
+	 *
 	 * @var mixed
 	 * @since 1.0.0
 	 */
 	public $date_modified;
 
 	/**
-	 * Constructor.
+	 * A row as the database returns it, with its id made an integer.
 	 *
 	 * @param mixed $item Row from the database.
 	 *

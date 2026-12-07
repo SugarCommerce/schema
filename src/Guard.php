@@ -26,7 +26,7 @@ use SugarCommerce\Schema\Render\Functions;
 final class Guard {
 
 	/**
-	 * Constructor.
+	 * A guard over one project's generated files.
 	 *
 	 * @param Config $config The settings.
 	 *

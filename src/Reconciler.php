@@ -42,7 +42,7 @@ use SugarCommerce\Schema\Support\Value;
 final class Reconciler {
 
 	/**
-	 * Constructor.
+	 * A reconciler for one project's tables, against this database.
 	 *
 	 * @param Config $config The settings.
 	 * @param object $wpdb   WordPress's database object.

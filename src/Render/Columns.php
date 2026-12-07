@@ -41,7 +41,7 @@ final class Columns {
 	private const int NAME_LIMIT = 64;
 
 	/**
-	 * Constructor.
+	 * A renderer of one project's columns and indexes.
 	 *
 	 * @param Config $config The settings.
 	 * @param Kinds  $kinds  What works out a column's callback.

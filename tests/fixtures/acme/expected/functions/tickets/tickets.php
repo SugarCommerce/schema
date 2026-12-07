@@ -420,11 +420,24 @@ function acme_update_ticket( int $id = 0, array $data = array() ): bool {
  *
  * @param int $id The ticket id.
  *
- * @return bool
+ * @return bool False for no ticket, one a filter refused, or a failed delete.
  * @since 1.0.0
  */
 function acme_delete_ticket( int $id = 0 ): bool {
 	if ( $id <= 0 ) {
+		return false;
+	}
+
+	/**
+	 * Filters whether a ticket may be deleted. Return false to refuse,
+	 * whoever asks, so a rule about what can go holds for every caller.
+	 *
+	 * @param bool $allowed Whether it may be deleted.
+	 * @param int  $id      The ticket id.
+	 *
+	 * @since 1.0.0
+	 */
+	if ( ! apply_filters( 'acme_pre_delete_ticket', true, $id ) ) {
 		return false;
 	}
 

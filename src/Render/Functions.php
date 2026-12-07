@@ -24,7 +24,10 @@ use SugarCommerce\Schema\Support\Value;
  *
  * Every read fires a filter and every write fires a before/after action
  * pair. That is a rule the generator enforces rather than something to
- * remember: six hooks a table, before any business logic.
+ * remember: six hooks a table, before any business logic. A delete can
+ * also be refused, `{prefix}_pre_delete_{singular}` returning false, so a
+ * rule about what may go lives beside the table, not in a copy of its
+ * delete function.
  *
  * @since 1.0.0
  */

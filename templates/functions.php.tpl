@@ -411,11 +411,24 @@ function {fp}_update_{sing}( int $id = 0, array $data = array() ): bool {
  *
  * @param int $id The {label} id.
  *
- * @return bool
+ * @return bool False for no {label}, one a filter refused, or a failed delete.
  * @since 1.0.0
  */
 function {fp}_delete_{sing}( int $id = 0 ): bool {
 	if ( $id <= 0 ) {
+		return false;
+	}
+
+	/**
+	 * Filters whether {a} {label} may be deleted. Return false to refuse,
+	 * whoever asks, so a rule about what can go holds for every caller.
+	 *
+	 * @param bool $allowed Whether it may be deleted.
+	 * @param int  $id      The {label} id.
+	 *
+	 * @since 1.0.0
+	 */
+	if ( ! apply_filters( '{hp}_pre_delete_{sing}', true, $id ) ) {
 		return false;
 	}
 

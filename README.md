@@ -24,7 +24,8 @@ two are meant to be used together.
 * Generate the Schema, Table, Query and Row classes for every table, and the
   class that registers them
 * Generate `{prefix}_get_order()`, `_add_`, `_update_`, `_delete_`, `_count_`
-  and the meta functions, each with a filter or a before/after action pair
+  and the meta functions, each with a filter or a before/after action pair;
+  `{prefix}_pre_delete_order` returning false refuses a delete, whoever asks
 * Generate `{prefix}_get_orders_by_id( $ids )`: many rows by id, the ones not
   read yet in one query and an id with no row remembered as having none
   (the query base's `get_items_by_id()`, sugarcommerce/data), each filtered

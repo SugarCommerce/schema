@@ -136,7 +136,7 @@ final class GoldenTest extends TestCase {
 		$this->assertSame( 2, $done['meta'] );
 		$this->assertSame( 3, $done['components'] );
 		$this->assertSame( 3, $done['functions'] );
-		$this->assertSame( 48, $done['hooks'] );
+		$this->assertSame( 51, $done['hooks'] );
 	}
 
 	/**

@@ -10,6 +10,7 @@ about every column -- a schema, a table, a query, a row and the registration
 that ties them together -- plus the functions the rest of the plugin calls.
 Twenty tables is over a hundred files, and hand-written they drift.
 
+<!-- docs-check: skip (a path in the plugin using it) -->
 This is a development tool. You write `bin/schema.json`, run
 `vendor/bin/schema generate`, and commit what it writes. It also gives every
 table a version that rises when, and only when, its columns or indexes
@@ -52,6 +53,7 @@ composer require --dev sugarcommerce/schema
 
 ## Quick start
 
+<!-- docs-check: skip (a path in the plugin using it) -->
 `bin/schema.json`, one entry per table, keyed by its plural name:
 
 ```json
@@ -93,6 +95,7 @@ composer require --dev sugarcommerce/schema
 }
 ```
 
+<!-- docs-check: skip (a path in the plugin using it) -->
 Then `composer schema:generate` writes `src/Database/{Schemas,Tables,Queries,Rows}/`,
 `src/Database/Components/Core.php`, `functions/tickets/tickets.php` and
 `bin/schema.lock.json`. Every table gets an `id`, `date_created` and
@@ -171,6 +174,7 @@ matches on `types`, an exact `length`, and any of `names`, `prefixes`,
 
 ## Versions and upgrades
 
+<!-- docs-check: skip (a path in the plugin using it) -->
 `bin/schema.lock.json` holds a fingerprint of each table's columns and
 indexes and the version it was given. A table whose fingerprint moves gets
 today's date and a counter (`202611170`, then `202611171`); one that has not
@@ -189,6 +193,7 @@ with it, so it is opt-in per table.
 
 ## Hand-written code
 
+<!-- docs-check: skip (a path in the plugin using it) -->
 Generated files are rewritten on every run, so what a row can be asked
 beyond its columns goes in a trait, `src/Database/Rows/Concerns/{Row}.php`,
 which the generated row uses. Helpers go in their own file beside the
@@ -236,6 +241,7 @@ them, and keep the parent's prefix:
 From `extra.schema` in composer.json, then a `"$config"` object in the schema
 file, then `--config=file.json`, each over the one before.
 
+<!-- docs-check: skip (a path in the plugin using it) -->
 | Setting | Default | |
 |---|---|---|
 | `namespace` | required | Generated classes go in `{namespace}\Schemas`, `\Tables`, `\Queries`, `\Rows`, `\Components` |

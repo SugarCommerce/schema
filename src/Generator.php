@@ -118,6 +118,23 @@ final class Generator {
 	 */
 	private const string FOLDER = '#^[a-z0-9_-]+(?:/[a-z0-9_-]+)*/?$#';
 
+	/**
+	 * What a table's group may be called: one StudlyCaps namespace segment,
+	 * `Orders`, which is also its folder.
+	 *
+	 * @var string
+	 * @since 1.0.0
+	 */
+	private const string GROUP = '/^[A-Z][A-Za-z0-9]*$/';
+
+	/**
+	 * Names a group cannot take: the kind folders and the registry's, which
+	 * an ungrouped table's classes and the components class already use.
+	 *
+	 * @since 1.0.0
+	 */
+	private const array RESERVED_GROUPS = [ 'Components', 'Queries', 'Rows', 'Schemas', 'Tables' ];
+
 
 	/**
 	 * The tables, as arrays, by plural name.
@@ -365,6 +382,18 @@ final class Generator {
 		self::refuse_unless( $plural, '"singular"', $table['singular'], self::IDENTIFIER );
 		self::refuse_unless( $plural, '"alias"', $table['alias'] ?? null, self::IDENTIFIER );
 		self::refuse_unless( $plural, '"functions_dir"', $table['functions_dir'] ?? null, self::FOLDER );
+
+		if ( array_key_exists( 'group', $table ) ) {
+			$group = $table['group'];
+
+			if ( ! is_string( $group ) || 1 !== preg_match( self::GROUP, $group ) ) {
+				throw new GeneratorException( sprintf( '%s: "group" %s is not allowed -- it is a namespace segment and a folder. Use one StudlyCaps word or more run together: "Orders", "TaxRates".', $plural, Json::encode( is_scalar( $group ) ? $group : get_debug_type( $group ) ) ) );
+			}
+
+			if ( in_array( $group, self::RESERVED_GROUPS, true ) ) {
+				throw new GeneratorException( "{$plural}: \"group\" cannot be \"{$group}\" -- that folder already holds the ungrouped tables' classes or the components class." );
+			}
+		}
 
 		foreach ( (array) $table['columns'] as $column ) {
 			$column = (array) $column;

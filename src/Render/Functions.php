@@ -78,7 +78,7 @@ final class Functions {
 		$label = str_replace( '_', ' ', $sing );
 		$vars  = [
 			'{labels}'    => str_replace( '_', ' ', $plural ),
-			'{ns}'        => $this->config->get( 'namespace' ),
+			'{ns}'        => $this->config->classes_namespace( Classes::group( $table ) ),
 			'{Sing}'      => Classes::studly( $sing ),
 			'{a}'         => self::article( $sing ),
 			'{label}'     => $label,

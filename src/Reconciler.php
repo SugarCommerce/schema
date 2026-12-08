@@ -250,10 +250,10 @@ final class Reconciler {
 	 * @since 1.0.0
 	 */
 	public function schema_files(): array {
-		$dir   = $this->config->path( $this->config->get( 'paths' )['classes'] . '/Schemas' );
 		$files = [];
 
 		foreach ( ( new Generator( $this->config ) )->tables() as $plural => $table ) {
+			$dir              = $this->config->path( $this->config->classes_dir( Classes::group( $table ) ) . '/Schemas' );
 			$files[ $plural ] = $dir . '/' . Classes::studly( $plural ) . '.php';
 
 			if ( Value::truthy( $table['meta'] ?? false ) ) {

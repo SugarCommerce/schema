@@ -104,6 +104,35 @@ with `acme_add_ticket_meta()`, `_get_`, `_update_`, `_delete_` and
 `acme_delete_ticket_meta_by_key()`, which removes a key from every ticket
 through `delete_metadata()`'s delete-all mode, so core clears the caches.
 
+## Groups
+
+<!-- docs-check: skip (a path in the plugin using it) -->
+Thirty tables make for four folders of thirty files each, sorted by kind. A
+table's `"group"` keeps its classes with the other tables of its subject
+instead, one namespace segment deeper:
+
+```json
+"tickets":        { "singular": "ticket", "group": "Tickets", ... },
+"ticket_replies": { "singular": "ticket_reply", "group": "Tickets", ... }
+```
+
+writes `src/Database/Tickets/{Schemas,Tables,Queries,Rows}/`, in
+`Acme\Database\Tickets\Schemas` and the rest -- `Acme\Database\Tickets\Queries\Ticket`.
+The class names are the same as without a group. The row's hand-written trait
+goes in the group's `Rows/Concerns/` (the `concerns` path, moved into the
+group when it is under the classes path), the functions file imports the
+grouped classes, `Components/Core.php` stays where it is and imports each
+group's namespace once, and `reconcile` finds each Schema class in its group.
+
+A table without a group is written exactly as before, so a schema can be
+grouped a table at a time and one that names none keeps the flat layout. A
+group is StudlyCaps letters and digits (`Orders`, `TaxRates`) and cannot be
+`Components`, `Queries`, `Rows`, `Schemas` or `Tables`, the folders the flat
+layout already uses. Grouping an existing schema moves files: the generator
+writes the new ones but does not delete the old, so remove the flat copies,
+move the traits, and rewrite `Database\Queries\` to `Database\{Group}\Queries\`
+in the code that uses them.
+
 ## Columns
 
 Anything BerlinDB's `Column` takes is written through: `type`, `length`,
@@ -244,7 +273,7 @@ file, then `--config=file.json`, each over the one before.
 <!-- docs-check: skip (a path in the plugin using it) -->
 | Setting | Default | |
 |---|---|---|
-| `namespace` | required | Generated classes go in `{namespace}\Schemas`, `\Tables`, `\Queries`, `\Rows`, `\Components` |
+| `namespace` | required | Generated classes go in `{namespace}\Schemas`, `\Tables`, `\Queries`, `\Rows`, `\Components`; a table's `group` adds `\{group}` before the kind |
 | `prefix` | required | Table prefix, cache groups, meta type |
 | `function_prefix`, `hook_prefix` | `prefix` | CRUD function names; their hooks |
 | `kern` | `BerlinDB\Database\Kern` | Where Schema, Table and Row come from |
@@ -272,6 +301,8 @@ paths, so `generate` refuses, before writing anything:
   identifier, which could end the PHP string it is written into;
 * a type, length or scale that is not a plain word or number, and a
   `default_function` or `sanitize` that is not a function name;
+* a `group` that is not one StudlyCaps namespace segment, which would be
+  written into a namespace and a folder path;
 * a `functions_dir` with `..` or anything outside letters, digits, `-`, `_`
   and `/`, which would write outside the plugin.
 

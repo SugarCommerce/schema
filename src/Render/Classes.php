@@ -79,28 +79,29 @@ final class Classes {
 	 * @since 1.0.0
 	 */
 	public function build( string $plural, array $table, string $version ): array {
-		$dir    = $this->config->get( 'paths' )['classes'];
-		$ns     = $this->config->get( 'namespace' );
+		$group  = self::group( $table );
+		$dir    = $this->config->classes_dir( $group );
+		$ns     = $this->config->classes_namespace( $group );
 		$sing   = (string) $table['singular'];
 		$single = self::studly( $sing );
 		$many   = self::studly( $plural );
 		$why    = Value::truthy( $table['why'] ?? null ) ? Value::comment( Value::text( $table['why'] ) ) : ucfirst( str_replace( '_', ' ', $plural ) ) . '.';
 		$out    = [];
 
-		$out[ "{$dir}/Schemas/{$many}.php" ] = $this->schema_class( $many, $why, Columns::owned( Columns::base( $table ), $sing ), Columns::indexes( $table ) );
-		$out[ "{$dir}/Tables/{$many}.php" ]  = $this->table_class( $many, $plural, $why, self::fqn_literal( "{$ns}\\Schemas\\{$many}" ), $version, Value::truthy( $table['drop'] ?? false ) );
+		$out[ "{$dir}/Schemas/{$many}.php" ] = $this->schema_class( $ns, $many, $why, Columns::owned( Columns::base( $table ), $sing ), Columns::indexes( $table ) );
+		$out[ "{$dir}/Tables/{$many}.php" ]  = $this->table_class( $ns, $many, $plural, $why, self::fqn_literal( "{$ns}\\Schemas\\{$many}" ), $version, Value::truthy( $table['drop'] ?? false ) );
 
 		if ( Value::truthy( $table['meta'] ?? false ) ) {
 			$key     = $this->config->get( 'prefix' ) . "_{$sing}_id";
 			$columns = Columns::owned( Columns::meta( $key ), "{$sing}meta" );
 			$indexes = Columns::meta_indexes( $key );
 
-			$out[ "{$dir}/Schemas/{$single}Meta.php" ] = $this->schema_class( "{$single}Meta", "Columns for the {$sing}meta table.", $columns, $indexes );
-			$out[ "{$dir}/Tables/{$single}Meta.php" ]  = $this->table_class( "{$single}Meta", "{$sing}meta", "Arbitrary metadata for a {$sing}.", self::fqn_literal( "{$ns}\\Schemas\\{$single}Meta" ), (string) $this->config->get( 'initial_version' ) );
+			$out[ "{$dir}/Schemas/{$single}Meta.php" ] = $this->schema_class( $ns, "{$single}Meta", "Columns for the {$sing}meta table.", $columns, $indexes );
+			$out[ "{$dir}/Tables/{$single}Meta.php" ]  = $this->table_class( $ns, "{$single}Meta", "{$sing}meta", "Arbitrary metadata for a {$sing}.", self::fqn_literal( "{$ns}\\Schemas\\{$single}Meta" ), (string) $this->config->get( 'initial_version' ) );
 		}
 
-		$out[ "{$dir}/Queries/{$single}.php" ] = $this->query_class( $plural, $table );
-		$out[ "{$dir}/Rows/{$single}.php" ]    = $this->row_class( $table );
+		$out[ "{$dir}/Queries/{$single}.php" ] = $this->query_class( $ns, $plural, $table );
+		$out[ "{$dir}/Rows/{$single}.php" ]    = $this->row_class( $ns, $table );
 
 		return $out;
 	}
@@ -119,25 +120,40 @@ final class Classes {
 		$class    = (string) $settings['class'];
 		$register = (string) $this->config->get( 'register_function' );
 		$regs     = [];
+		$uses     = [];
 
 		foreach ( $tables as $plural => $table ) {
 			$single = self::studly( (string) $table['singular'] );
 			$many   = self::studly( $plural );
-			$meta   = Value::truthy( $table['meta'] ?? false ) ? "Tables\\{$single}Meta::class" : 'false';
+			$group  = self::group( $table );
+			$at     = '' === $group ? '' : "{$group}\\";
+			$meta   = Value::truthy( $table['meta'] ?? false ) ? "{$at}Tables\\{$single}Meta::class" : 'false';
+
+			// A grouped table's classes are named through its group's
+			// namespace, imported once; an ungrouped one's through the
+			// kind namespaces, as before groups.
+			if ( '' === $group ) {
+				array_push( $uses, "{$ns}\\Queries", "{$ns}\\Rows", "{$ns}\\Schemas", "{$ns}\\Tables" );
+			} else {
+				$uses[] = "{$ns}\\{$group}";
+			}
 
 			$regs[] = "\t\t{$register}(\n"
 				. "\t\t\t'{$table['singular']}',\n"
 				. "\t\t\tarray(\n"
-				. "\t\t\t\t'schema' => Schemas\\{$many}::class,\n"
-				. "\t\t\t\t'table'  => Tables\\{$many}::class,\n"
-				. "\t\t\t\t'query'  => Queries\\{$single}::class,\n"
-				. "\t\t\t\t'row'    => Rows\\{$single}::class,\n"
+				. "\t\t\t\t'schema' => {$at}Schemas\\{$many}::class,\n"
+				. "\t\t\t\t'table'  => {$at}Tables\\{$many}::class,\n"
+				. "\t\t\t\t'query'  => {$at}Queries\\{$single}::class,\n"
+				. "\t\t\t\t'row'    => {$at}Rows\\{$single}::class,\n"
 				. "\t\t\t\t'meta'   => {$meta},\n"
 				. "\t\t\t)\n"
 				. "\t\t);";
 		}
 
-		$body = $this->head( "Registering this plugin's own components.", "{$ns}\\Components", "{$ns}\\Queries", "{$ns}\\Rows", "{$ns}\\Schemas", "{$ns}\\Tables" )
+		$uses = array_values( array_unique( $uses ) );
+		sort( $uses );
+
+		$body = $this->head( "Registering this plugin's own components.", "{$ns}\\Components", ...$uses )
 			. strtr(
 				Template::get( 'components' ),
 				[
@@ -166,6 +182,19 @@ final class Classes {
 	}
 
 	/**
+	 * A table's group: the subject its classes are kept under, or '' for
+	 * none.
+	 *
+	 * @param array<string, mixed> $table Its definition.
+	 *
+	 * @return string
+	 * @since 1.0.0
+	 */
+	public static function group( array $table ): string {
+		return is_string( $table['group'] ?? null ) ? $table['group'] : '';
+	}
+
+	/**
 	 * The file header every class shares: the namespace, every import
 	 * together, then the guard -- nothing between the imports, so a file
 	 * reads as PSR-12 and the plugin's own files do.
@@ -186,6 +215,7 @@ final class Classes {
 	/**
 	 * A Schema class.
 	 *
+	 * @param string                           $ns      Its namespace, without the kind.
 	 * @param string                           $name    The class.
 	 * @param string                           $desc    What the table is for.
 	 * @param array<int, array<string, mixed>> $columns The columns.
@@ -195,11 +225,11 @@ final class Classes {
 	 * @throws GeneratorException When a column names a kind nobody configured.
 	 * @since 1.0.0
 	 */
-	private function schema_class( string $name, string $desc, array $columns, array $indexes ): string {
+	private function schema_class( string $ns, string $name, string $desc, array $columns, array $indexes ): string {
 		$base = $this->config->get( 'bases' )['schema'];
 
 		return $this->since(
-			$this->head( $desc, $this->config->get( 'namespace' ) . '\\Schemas', $base ) . strtr(
+			$this->head( $desc, "{$ns}\\Schemas", $base ) . strtr(
 				Template::get( 'schema' ),
 				[
 					'{desc}'     => $desc,
@@ -257,6 +287,7 @@ final class Classes {
 	/**
 	 * A Table class.
 	 *
+	 * @param string $ns      Its namespace, without the kind.
 	 * @param string $name    The class.
 	 * @param string $table   The table's name, unprefixed.
 	 * @param string $desc    What it is for.
@@ -267,11 +298,11 @@ final class Classes {
 	 * @return string
 	 * @since 1.0.0
 	 */
-	private function table_class( string $name, string $table, string $desc, string $schema, string $version, bool $drop = false ): string {
+	private function table_class( string $ns, string $name, string $table, string $desc, string $schema, string $version, bool $drop = false ): string {
 		$base = $this->config->get( 'bases' )['table'];
 
 		return $this->since(
-			$this->head( $desc, $this->config->get( 'namespace' ) . '\\Tables', $base ) . strtr(
+			$this->head( $desc, "{$ns}\\Tables", $base ) . strtr(
 				Template::get( 'table' ),
 				[
 					'{desc}'        => $desc,
@@ -291,14 +322,14 @@ final class Classes {
 	/**
 	 * A Query class.
 	 *
+	 * @param string               $ns     Its namespace, without the kind.
 	 * @param string               $plural The table's name.
 	 * @param array<string, mixed> $table  Its definition.
 	 *
 	 * @return string
 	 * @since 1.0.0
 	 */
-	private function query_class( string $plural, array $table ): string {
-		$ns     = $this->config->get( 'namespace' );
+	private function query_class( string $ns, string $plural, array $table ): string {
 		$prefix = (string) $this->config->get( 'prefix' );
 		$base   = $this->config->get( 'bases' )['query'];
 		$sing   = (string) $table['singular'];
@@ -374,12 +405,13 @@ final class Classes {
 	 * rows, and used here when there is one. The row file is rewritten on
 	 * every run; the trait never is.
 	 *
+	 * @param string               $ns    Its namespace, without the kind.
 	 * @param array<string, mixed> $table The table.
 	 *
 	 * @return string
 	 * @since 1.0.0
 	 */
-	private function row_class( array $table ): string {
+	private function row_class( string $ns, array $table ): string {
 		$sing   = (string) $table['singular'];
 		$single = self::studly( $sing );
 		$base   = $this->config->get( 'bases' )['row'];
@@ -389,12 +421,12 @@ final class Classes {
 			$props[] = "\t/**\n\t * The `{$column['name']}` column, as the database returns it.\n\t *\n\t * @var mixed\n\t * @since 1.0.0\n\t */\n\tpublic \${$column['name']};\n";
 		}
 
-		$concern = is_file( $this->config->path( $this->config->get( 'paths' )['concerns'] . "/{$single}.php" ) )
+		$concern = is_file( $this->config->path( $this->config->concerns_dir( self::group( $table ) ) . "/{$single}.php" ) )
 			? "\n\tuse Concerns\\{$single};\n"
 			: '';
 
 		return $this->since(
-			$this->head( "A single {$sing}.", $this->config->get( 'namespace' ) . '\\Rows', $base ) . strtr(
+			$this->head( "A single {$sing}.", "{$ns}\\Rows", $base ) . strtr(
 				Template::get( 'row' ),
 				[
 					'{sing}'    => $sing,

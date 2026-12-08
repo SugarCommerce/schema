@@ -324,7 +324,7 @@ column named with a backtick cannot add a clause to an `ALTER TABLE`.
 ## Requirements
 
 * PHP 8.3 or later
-* WordPress 7.1 or later (for `reconcile`, and for the generated code)
+* WordPress 7.2 or later (for `reconcile`, and for the generated code)
 
 ## License
 

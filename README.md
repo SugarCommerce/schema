@@ -315,6 +315,8 @@ column named with a backtick cannot add a clause to an `ALTER TABLE`.
 
 * `src/Cli.php`, `Config.php`, `Generator.php`: the command, its settings,
   and the run that renders, guards and writes.
+* `src/Traits/Config/`: the settings' jobs -- reading and merging the
+  files, resolving what is derived, the default kind rules, the paths.
 * `src/Guard.php`: what stops a run from deleting hand-written code.
 * `src/Reconciler.php`: live tables against the Schema classes.
 * `src/Render/`: one class per kind of output (classes, columns, functions,

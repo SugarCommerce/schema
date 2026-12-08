@@ -12,6 +12,11 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\Schema;
 
+use SugarCommerce\Schema\Traits\Config\Paths;
+use SugarCommerce\Schema\Traits\Config\Reading;
+use SugarCommerce\Schema\Traits\Config\Resolving;
+use SugarCommerce\Schema\Traits\Config\Rules;
+
 /**
  * The generator's settings, resolved.
  *
@@ -27,6 +32,11 @@ namespace SugarCommerce\Schema;
  * @since 1.0.0
  */
 final class Config {
+
+	use Paths;
+	use Reading;
+	use Resolving;
+	use Rules;
 
 	/**
 	 * The integer column types.
@@ -175,18 +185,6 @@ final class Config {
 	}
 
 	/**
-	 * A path under the project root.
-	 *
-	 * @param string $relative The path, relative to the root.
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function path( string $relative ): string {
-		return $this->root . '/' . ltrim( $relative, '/' );
-	}
-
-	/**
 	 * The function and whether it wants the column's length, for a kind.
 	 *
 	 * @param string $kind The kind.
@@ -209,62 +207,6 @@ final class Config {
 	}
 
 	/**
-	 * Where a table's classes go: the classes path, then its group.
-	 *
-	 * A table with a `group` has its Schema, Table, Query and Row in
-	 * `{classes}/{group}/Schemas` and the rest; one without stays at
-	 * `{classes}/Schemas`, the layout before groups.
-	 *
-	 * @param string $group The table's group, or '' for none.
-	 *
-	 * @return string Relative to the root.
-	 * @since 1.0.0
-	 */
-	public function classes_dir( string $group = '' ): string {
-		$dir = (string) $this->values['paths']['classes'];
-
-		return '' === $group ? $dir : "{$dir}/{$group}";
-	}
-
-	/**
-	 * The namespace a table's classes sit under: the namespace, then its group.
-	 *
-	 * @param string $group The table's group, or '' for none.
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function classes_namespace( string $group = '' ): string {
-		$ns = (string) $this->values['namespace'];
-
-		return '' === $group ? $ns : "{$ns}\\{$group}";
-	}
-
-	/**
-	 * Where a table's hand-written row traits go.
-	 *
-	 * The `concerns` path, moved into the group when it is under the
-	 * classes path -- `src/Database/Rows/Concerns` becomes
-	 * `src/Database/Orders/Rows/Concerns` -- so a trait sits beside the
-	 * row that uses it.
-	 *
-	 * @param string $group The table's group, or '' for none.
-	 *
-	 * @return string Relative to the root.
-	 * @since 1.0.0
-	 */
-	public function concerns_dir( string $group = '' ): string {
-		$concerns = (string) $this->values['paths']['concerns'];
-		$classes  = (string) $this->values['paths']['classes'] . '/';
-
-		if ( '' === $group || ! str_starts_with( $concerns, $classes ) ) {
-			return $concerns;
-		}
-
-		return $classes . $group . '/' . substr( $concerns, strlen( $classes ) );
-	}
-
-	/**
 	 * A class's short name, as it is written after `extends`.
 	 *
 	 * @param string $class A fully qualified class name.
@@ -276,248 +218,5 @@ final class Config {
 		$parts = explode( '\\', trim( $class, '\\' ) );
 
 		return (string) end( $parts );
-	}
-
-	/**
-	 * The rules that work out a column's kind when it does not say.
-	 *
-	 * In order; the first that matches decides. A rule matches when the
-	 * column's type is among its `types` (if it names any), its length is
-	 * its `length` (if it names one), and its name is one of its `names`,
-	 * starts with one of its `prefixes`, ends with one of its `suffixes` or
-	 * matches one of its `patterns` (if it names any of those). A `kind` of
-	 * null means "no callback".
-	 *
-	 * @return array<int, array<string, mixed>>
-	 * @since 1.0.0
-	 */
-	public static function default_rules(): array {
-		return [
-			[
-				'kind'  => 'datetime',
-				'types' => [ 'datetime' ],
-			],
-			[
-				'kind'   => 'flag',
-				'types'  => [ 'tinyint' ],
-				'length' => 1,
-			],
-			[
-				'kind'     => 'id',
-				'types'    => self::INTEGERS,
-				'suffixes' => [ '_id' ],
-			],
-			[
-				'kind'     => 'amount',
-				'types'    => self::INTEGERS,
-				'names'    => [ 'amount', 'total' ],
-				'prefixes' => [ 'amount_' ],
-				'suffixes' => [ '_amount', '_fee', '_net' ],
-			],
-			[
-				'kind'  => 'count',
-				'types' => self::INTEGERS,
-			],
-			[
-				'kind'     => 'rate',
-				'types'    => [ 'decimal' ],
-				'suffixes' => [ '_rate' ],
-			],
-			[
-				'kind'  => null,
-				'types' => [ 'decimal', 'float', 'double' ],
-			],
-			[
-				'kind'  => 'textarea',
-				'types' => self::TEXTS,
-			],
-			[
-				'kind'     => 'currency',
-				'names'    => [ 'currency' ],
-				'suffixes' => [ '_currency' ],
-			],
-			[
-				'kind'  => 'country',
-				'names' => [ 'country' ],
-			],
-			[
-				'kind'  => 'email',
-				'names' => [ 'email' ],
-			],
-			[
-				'kind'  => 'ip',
-				'names' => [ 'ip' ],
-			],
-			[
-				'kind'     => 'key',
-				'names'    => [ 'status', 'type' ],
-				'suffixes' => [ '_status', '_type' ],
-			],
-			[
-				'kind' => 'text',
-			],
-		];
-	}
-
-	/**
-	 * Fill in what is derived from something else, and check what is required.
-	 *
-	 * @param array<string, mixed> $v The merged settings.
-	 *
-	 * @return array<string, mixed>
-	 * @throws GeneratorException When a required setting is missing or a kind is malformed.
-	 * @since 1.0.0
-	 */
-	private static function resolve( array $v ): array {
-		foreach ( [ 'namespace', 'prefix' ] as $required ) {
-			if ( ! is_string( $v[ $required ] ) || '' === $v[ $required ] ) {
-				throw new GeneratorException( "No \"{$required}\" is set. Add it to extra.schema in composer.json, or to \"\$config\" in the schema file." );
-			}
-		}
-
-		$v['namespace'] = trim( $v['namespace'], '\\' );
-		$v['kern']      = trim( (string) $v['kern'], '\\' );
-
-		if ( '' === $v['package'] ) {
-			$v['package'] = explode( '\\', $v['namespace'] )[0];
-		}
-
-		foreach ( [ 'function_prefix', 'hook_prefix' ] as $key ) {
-			if ( '' === $v[ $key ] ) {
-				$v[ $key ] = $v['prefix'];
-			}
-		}
-
-		if ( '' === $v['register_function'] ) {
-			$v['register_function'] = $v['function_prefix'] . '_register_component';
-		}
-
-		if ( '' === $v['register_action'] ) {
-			$v['register_action'] = $v['hook_prefix'] . '_register_components';
-		}
-
-		foreach ( [
-			'schema' => 'Schema',
-			'table'  => 'Table',
-			'row'    => 'Row',
-		] as $key => $class ) {
-			if ( '' === $v['bases'][ $key ] ) {
-				$v['bases'][ $key ] = $v['kern'] . '\\' . $class;
-			}
-		}
-
-		// sugarcommerce/data's Query, beside this package: named from this
-		// namespace rather than written out, so a build that renames one
-		// renames the other.
-		if ( '' === $v['bases']['query'] ) {
-			$v['bases']['query'] = substr( __NAMESPACE__, 0, (int) strrpos( __NAMESPACE__, '\\' ) ) . '\\Data\\Query';
-		}
-
-		foreach ( $v['bases'] as $key => $class ) {
-			$v['bases'][ $key ] = trim( (string) $class, '\\' );
-		}
-
-		$v['paths']['classes']   = trim( (string) $v['paths']['classes'], '/' );
-		$v['paths']['functions'] = trim( (string) $v['paths']['functions'], '/' );
-
-		if ( '' === $v['paths']['concerns'] ) {
-			$v['paths']['concerns'] = $v['paths']['classes'] . '/Rows/Concerns';
-		}
-
-		if ( '' === $v['lock'] ) {
-			$v['lock'] = preg_replace( '/\.json$/', '', (string) $v['schema'] ) . '.lock.json';
-		}
-
-		$v['kinds'] = self::kinds( (array) $v['kinds'] );
-
-		// Where a column's length-taking callback lives: a static method on
-		// its Schema class, or a function in its table's functions file.
-		if ( ! in_array( $v['shapes'], [ 'methods', 'functions' ], true ) ) {
-			throw new GeneratorException( 'shapes must be "methods" or "functions", not ' . var_export( $v['shapes'], true ) . '.' );
-		}
-
-		if ( null === $v['rules'] ) {
-			$v['rules'] = self::default_rules();
-		}
-
-		return $v;
-	}
-
-	/**
-	 * Kinds, each as [ function, wants the length ].
-	 *
-	 * A kind may be given as the function's name alone, as `[ name, true ]`,
-	 * or as `{ "function": name, "length": true }`.
-	 *
-	 * @param array<string, mixed> $kinds The kinds as configured.
-	 *
-	 * @return array<string, array{0: string, 1: bool}>
-	 * @throws GeneratorException When a kind names no function.
-	 * @since 1.0.0
-	 */
-	private static function kinds( array $kinds ): array {
-		$out = [];
-
-		foreach ( $kinds as $kind => $spec ) {
-			if ( is_string( $spec ) ) {
-				$spec = [ $spec, false ];
-			} elseif ( is_array( $spec ) && isset( $spec['function'] ) ) {
-				$spec = [ $spec['function'], ! empty( $spec['length'] ) ];
-			}
-
-			if ( ! is_array( $spec ) || ! isset( $spec[0] ) || ! is_string( $spec[0] ) || '' === $spec[0] ) {
-				throw new GeneratorException( "The kind \"{$kind}\" names no function." );
-			}
-
-			$out[ (string) $kind ] = [ $spec[0], ! empty( $spec[1] ) ];
-		}
-
-		return $out;
-	}
-
-	/**
-	 * Settings over settings: objects merge, anything else replaces.
-	 *
-	 * @param array<mixed> $base The settings underneath.
-	 * @param array<mixed> $over The settings on top.
-	 *
-	 * @return array<mixed>
-	 * @since 1.0.0
-	 */
-	private static function merge( array $base, array $over ): array {
-		foreach ( $over as $key => $value ) {
-			$under = $base[ $key ] ?? null;
-
-			$base[ $key ] = is_array( $value ) && is_array( $under ) && ! array_is_list( $value ) && ! array_is_list( $under )
-				? self::merge( $under, $value )
-				: $value;
-		}
-
-		return $base;
-	}
-
-	/**
-	 * A JSON file, as arrays.
-	 *
-	 * @param string $file The file.
-	 *
-	 * @return array<mixed>
-	 * @throws GeneratorException When it cannot be read or is not JSON.
-	 * @since 1.0.0
-	 */
-	private static function read_json( string $file ): array {
-		$raw = is_readable( $file ) ? file_get_contents( $file ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file, read by a command-line tool.
-
-		if ( false === $raw ) {
-			throw new GeneratorException( "Could not read {$file}." );
-		}
-
-		$data = json_decode( $raw, true );
-
-		if ( ! is_array( $data ) ) {
-			throw new GeneratorException( "{$file} is not a JSON object: " . json_last_error_msg() );
-		}
-
-		return $data;
 	}
 }

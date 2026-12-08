@@ -6,6 +6,7 @@
  * @copyright   Copyright (c) 2026, ArrayPress Limited
  * @license     GPL-2.0-or-later
  * @since       1.0.0
+ * @generated   bin/generate-components.py
  */
 
 use Acme\Database\Queries\TicketReply;

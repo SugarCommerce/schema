@@ -13,6 +13,7 @@ declare( strict_types=1 );
 namespace SugarCommerce\Schema;
 
 use SugarCommerce\Schema\Render\Functions;
+use SugarCommerce\Schema\Render\Header;
 
 /**
  * The checks that stop a run before it eats code.
@@ -168,6 +169,60 @@ final class Guard {
 			}
 
 			$stale[] = $relative;
+		}
+
+		sort( $stale );
+
+		return $stale;
+	}
+
+	/**
+	 * Old copies of a table's classes, elsewhere under the classes path.
+	 *
+	 * A table that gains a `group` -- or moves to another, or loses one --
+	 * has its classes written somewhere new, and the copies at the old
+	 * place would otherwise stay: a second class of the same short name in
+	 * another namespace, which nothing fails on and everything can find.
+	 * A copy is the same `{Kind}/{Name}.php` at another place, and only one
+	 * whose header carries the generated marker is returned. A hand-written
+	 * file of that name is left where it is.
+	 *
+	 * @param array<int, string> $paths Every class path the schema writes,
+	 *                                  relative to the root: never stale.
+	 * @param array<int, string> $mine  The class paths this run writes,
+	 *                                  whose old copies are looked for.
+	 *
+	 * @return array<int, string> Paths, relative to the root, to remove.
+	 * @since 1.0.0
+	 */
+	public function stale_classes( array $paths, array $mine ): array {
+		$root = (string) $this->config->get( 'paths' )['classes'];
+		$dir  = $this->config->path( $root );
+
+		if ( ! is_dir( $dir ) ) {
+			return [];
+		}
+
+		$tails = [];
+
+		foreach ( $mine as $path ) {
+			$tails[ implode( '/', array_slice( explode( '/', $path ), -2 ) ) ] = true;
+		}
+
+		$stale = [];
+		$files = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $dir, \FilesystemIterator::SKIP_DOTS ) );
+
+		foreach ( $files as $file ) {
+			$relative = $root . substr( $file->getPathname(), strlen( $dir ) );
+			$tail     = basename( dirname( $relative ) ) . '/' . $file->getFilename();
+
+			if ( ! isset( $tails[ $tail ] ) || in_array( $relative, $paths, true ) ) {
+				continue;
+			}
+
+			if ( Header::generated( (string) $this->read( $relative ) ) ) {
+				$stale[] = $relative;
+			}
 		}
 
 		sort( $stale );

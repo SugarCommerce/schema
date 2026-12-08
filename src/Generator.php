@@ -15,8 +15,8 @@ namespace SugarCommerce\Schema;
 use SugarCommerce\Schema\Render\Classes;
 use SugarCommerce\Schema\Render\Functions;
 use SugarCommerce\Schema\Render\Versions;
-use SugarCommerce\Schema\Support\Json;
 use SugarCommerce\Schema\Support\Value;
+use SugarCommerce\Schema\Traits\Generator\Names;
 
 /**
  * Generate the database layer and the CRUD API from the schema.
@@ -32,6 +32,8 @@ use SugarCommerce\Schema\Support\Value;
  * @since 1.0.0
  */
 final class Generator {
+
+	use Names;
 
 	/**
 	 * Names BerlinDB's Query keeps for itself.
@@ -69,72 +71,6 @@ final class Generator {
 		'update_meta_cache',
 		'with',
 	];
-
-	/**
-	 * What a table, column, index or alias may be called.
-	 *
-	 * Each is written into PHP and SQL as it stands -- between quotes, after
-	 * a function prefix, as a file name -- so anything but a lowercase
-	 * identifier would end the string around it or name a file elsewhere.
-	 *
-	 * @var string
-	 * @since 1.0.0
-	 */
-	public const string IDENTIFIER = '/^[a-z][a-z0-9_]*$/';
-
-	/**
-	 * What a column in an index list may be: a name, or a name with the
-	 * length of its prefix, `path(191)`, for a long text column.
-	 *
-	 * @since 1.0.0
-	 */
-	public const string INDEX_COLUMN = '/^[a-z][a-z0-9_]*(\([1-9][0-9]{0,3}\))?$/';
-
-	/**
-	 * What a column's type, length and scale may be.
-	 *
-	 * @var array<string, string>
-	 * @since 1.0.0
-	 */
-	private const array SHAPES = [
-		'type'   => '/^[a-z]+$/',
-		'length' => '/^[0-9]+$/',
-		'scale'  => '/^[0-9]+$/',
-	];
-
-	/**
-	 * A function a column names: `myshop_get_currency`, `\\MyShop\\currency`.
-	 *
-	 * @var string
-	 * @since 1.0.0
-	 */
-	private const string FUNCTION_NAME = '/^\\\\?[A-Za-z_][A-Za-z0-9_]*(?:\\\\[A-Za-z_][A-Za-z0-9_]*)*$/';
-
-	/**
-	 * A folder of functions under the functions path: `orders`, `shop/orders`.
-	 *
-	 * @var string
-	 * @since 1.0.0
-	 */
-	private const string FOLDER = '#^[a-z0-9_-]+(?:/[a-z0-9_-]+)*/?$#';
-
-	/**
-	 * What a table's group may be called: one StudlyCaps namespace segment,
-	 * `Orders`, which is also its folder.
-	 *
-	 * @var string
-	 * @since 1.0.0
-	 */
-	private const string GROUP = '/^[A-Z][A-Za-z0-9]*$/';
-
-	/**
-	 * Names a group cannot take: the kind folders and the registry's, which
-	 * an ungrouped table's classes and the components class already use.
-	 *
-	 * @since 1.0.0
-	 */
-	private const array RESERVED_GROUPS = [ 'Components', 'Queries', 'Rows', 'Schemas', 'Tables' ];
-
 
 	/**
 	 * The tables, as arrays, by plural name.
@@ -290,11 +226,7 @@ final class Generator {
 			$guard->no_handwriting( $path, $body );
 		}
 
-		$stale = [];
-
-		foreach ( $out['functions'] as $path => $body ) {
-			$stale = array_merge( $stale, $guard->stale_copies( $path, $body ) );
-		}
+		$stale = $this->stale( $guard, $out, null === $only ? $out : $this->render() );
 
 		foreach ( $out['lock'] + $out['classes'] + $out['functions'] as $path => $body ) {
 			$this->write( $path, $body );
@@ -302,6 +234,8 @@ final class Generator {
 
 		foreach ( $stale as $path ) {
 			unlink( $this->config->path( $path ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- A generated file the plugin no longer uses, removed by a command-line tool.
+
+			$this->prune( dirname( $path ) );
 		}
 
 		$meta = count( array_filter( $this->tables, static fn( array $t ): bool => Value::truthy( $t['meta'] ?? false ) ) );
@@ -321,15 +255,17 @@ final class Generator {
 	 * Every generated file that is not what the schema says it should be.
 	 *
 	 * For a CI step: a schema edited without regenerating, a generated file
-	 * edited by hand, or a lock file left behind.
+	 * edited by hand, a lock file left behind, or a generated copy left at
+	 * a table's old place.
 	 *
-	 * @return array<string, string> Path => `missing` or `differs`.
-	 * @throws GeneratorException When a column names an unknown kind.
+	 * @return array<string, string> Path => `missing`, `differs` or `stale`.
+	 * @throws GeneratorException When a column names an unknown kind, or an
+	 *                            old functions file has functions of its own.
 	 * @since 1.0.0
 	 */
 	public function check(): array {
 		$out   = $this->render();
-		$drift = [];
+		$drift = array_fill_keys( $this->stale( new Guard( $this->config ), $out, $out ), 'stale' );
 
 		foreach ( $out['lock'] + $out['classes'] + $out['functions'] as $path => $body ) {
 			$file = $this->config->path( $path );
@@ -342,6 +278,54 @@ final class Generator {
 		}
 
 		return $drift;
+	}
+
+	/**
+	 * The generated files a run leaves behind at an old place: functions
+	 * files under another folder, and classes under another group.
+	 *
+	 * @param Guard                                $guard The guard.
+	 * @param array<string, array<string, string>> $out   What this run writes.
+	 * @param array<string, array<string, string>> $all   What the whole schema writes.
+	 *
+	 * @return array<int, string> Paths, relative to the root.
+	 * @throws GeneratorException When an old functions file has functions of its own.
+	 * @since 1.0.0
+	 */
+	private function stale( Guard $guard, array $out, array $all ): array {
+		$stale = [];
+
+		foreach ( $out['functions'] as $path => $body ) {
+			$stale = array_merge( $stale, $guard->stale_copies( $path, $body ) );
+		}
+
+		return array_merge( $stale, $guard->stale_classes( array_keys( $all['classes'] ), array_keys( $out['classes'] ) ) );
+	}
+
+	/**
+	 * Remove a folder a stale file leaves empty, and each empty one above
+	 * it, up to the classes or functions path.
+	 *
+	 * @param string $dir Relative to the root.
+	 *
+	 * @return void
+	 * @since 1.0.0
+	 */
+	private function prune( string $dir ): void {
+		$paths = $this->config->get( 'paths' );
+		$stops = [ '.', '', (string) $paths['classes'], (string) $paths['functions'] ];
+
+		while ( ! in_array( $dir, $stops, true ) ) {
+			$full = $this->config->path( $dir );
+
+			if ( ! is_dir( $full ) || [ '.', '..' ] !== array_values( (array) scandir( $full ) ) ) {
+				return;
+			}
+
+			rmdir( $full ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- An empty folder a removed generated file leaves, removed by a command-line tool.
+
+			$dir = dirname( $dir );
+		}
 	}
 
 	/**
@@ -360,86 +344,6 @@ final class Generator {
 		$lock = json_decode( (string) file_get_contents( $file ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file, read by a command-line tool.
 
 		return is_array( $lock ) ? $lock : [];
-	}
-
-	/**
-	 * Refuse a name that would not stay a name in the code written from it.
-	 *
-	 * The schema file is the plugin's own, but what is in it is written
-	 * into PHP strings, SQL and file paths without further quoting, so a
-	 * stray quote, a type with a statement after it or a folder of `..`
-	 * is stopped here, before anything is written.
-	 *
-	 * @param string               $plural The table's key.
-	 * @param array<string, mixed> $table  Its entry.
-	 *
-	 * @return void
-	 * @throws GeneratorException When a name is not one.
-	 * @since 1.0.0
-	 */
-	private static function check_names( string $plural, array $table ): void {
-		self::refuse_unless( $plural, 'the table', $plural, self::IDENTIFIER );
-		self::refuse_unless( $plural, '"singular"', $table['singular'], self::IDENTIFIER );
-		self::refuse_unless( $plural, '"alias"', $table['alias'] ?? null, self::IDENTIFIER );
-		self::refuse_unless( $plural, '"functions_dir"', $table['functions_dir'] ?? null, self::FOLDER );
-
-		if ( array_key_exists( 'group', $table ) ) {
-			$group = $table['group'];
-
-			if ( ! is_string( $group ) || 1 !== preg_match( self::GROUP, $group ) ) {
-				throw new GeneratorException( sprintf( '%s: "group" %s is not allowed -- it is a namespace segment and a folder. Use one StudlyCaps word or more run together: "Orders", "TaxRates".', $plural, Json::encode( is_scalar( $group ) ? $group : get_debug_type( $group ) ) ) );
-			}
-
-			if ( in_array( $group, self::RESERVED_GROUPS, true ) ) {
-				throw new GeneratorException( "{$plural}: \"group\" cannot be \"{$group}\" -- that folder already holds the ungrouped tables' classes or the components class." );
-			}
-		}
-
-		foreach ( (array) $table['columns'] as $column ) {
-			$column = (array) $column;
-
-			self::refuse_unless( $plural, 'a column name', $column['name'] ?? null, self::IDENTIFIER );
-
-			foreach ( self::SHAPES as $key => $pattern ) {
-				self::refuse_unless( $plural, "\"{$key}\"", $column[ $key ] ?? null, $pattern );
-			}
-
-			foreach ( [ 'default_function', 'sanitize' ] as $key ) {
-				if ( is_string( $column[ $key ] ?? null ) ) {
-					self::refuse_unless( $plural, "\"{$key}\"", $column[ $key ], self::FUNCTION_NAME );
-				}
-			}
-		}
-
-		foreach ( [ 'indexes', 'unique' ] as $key ) {
-			foreach ( (array) ( $table[ $key ] ?? [] ) as $columns ) {
-				foreach ( (array) $columns as $name ) {
-					self::refuse_unless( $plural, "a column in \"{$key}\"", $name, self::INDEX_COLUMN );
-				}
-			}
-		}
-	}
-
-	/**
-	 * One value against its pattern. Not given, or empty, passes.
-	 *
-	 * @param string $plural  The table's key.
-	 * @param string $what    What it is, for the message.
-	 * @param mixed  $value   The value.
-	 * @param string $pattern What it must match.
-	 *
-	 * @return void
-	 * @throws GeneratorException When it does not match.
-	 * @since 1.0.0
-	 */
-	private static function refuse_unless( string $plural, string $what, mixed $value, string $pattern ): void {
-		if ( null === $value || '' === $value ) {
-			return;
-		}
-
-		if ( ! is_scalar( $value ) || 1 !== preg_match( $pattern, (string) $value ) ) {
-			throw new GeneratorException( sprintf( '%s: %s %s is not allowed -- it is written into the generated PHP and SQL as it stands. Use lowercase letters, digits and underscores.', $plural, $what, Json::encode( is_scalar( $value ) ? $value : get_debug_type( $value ) ) ) );
-		}
 	}
 
 	/**

@@ -128,9 +128,12 @@ A table without a group is written exactly as before, so a schema can be
 grouped a table at a time and one that names none keeps the flat layout. A
 group is StudlyCaps letters and digits (`Orders`, `TaxRates`) and cannot be
 `Components`, `Queries`, `Rows`, `Schemas` or `Tables`, the folders the flat
-layout already uses. Grouping an existing schema moves files: the generator
-writes the new ones but does not delete the old, so remove the flat copies,
-move the traits, and rewrite `Database\Queries\` to `Database\{Group}\Queries\`
+layout already uses. Grouping an existing schema moves files: the run that
+writes a table's classes under its group deletes the copies it wrote before
+at the old place (`removed …` in its output), and the folders that leaves
+empty. Only a file whose header carries the generated marker (below) is
+deleted; one written by hand at an old path is left alone. Move the row
+traits yourself, and rewrite `Database\Queries\` to `Database\{Group}\Queries\`
 in the code that uses them.
 
 ## Columns
@@ -232,10 +235,26 @@ before writing anything, rather than overwrite a Table class with a
 does not generate, or an old copy of a table's functions in another folder
 that has functions of its own.
 
+Every generated file's header ends with the marker, `@generated` and the
+`command` setting:
+
+```php
+/**
+ * The public API for tickets.
+ *
+ * @package     Acme
+ * @since       1.0.0
+ * @generated   vendor/bin/schema generate
+ */
+```
+
+It is how a run knows a file at a table's old place is its own to delete,
+so a hand-written file never carries it. Only the opening docblock counts.
+
 ## Checking and reconciling
 
 ```bash
-vendor/bin/schema check                        # exit 1 when a generated file is missing or differs
+vendor/bin/schema check                        # exit 1 when a generated file is missing, differs or is a stale copy
 vendor/bin/schema reconcile                    # report how the live tables differ
 vendor/bin/schema reconcile --apply            # add missing columns, fix their order
 vendor/bin/schema reconcile --apply --drop     # and drop columns and empty tables nothing declares
@@ -285,7 +304,7 @@ file, then `--config=file.json`, each over the one before.
 | `components` | `Core` | `class` and `summary` of the registering class |
 | `header` | | `copyright`, `license`, `since` for each file's docblock |
 | `initial_version` | `1` | A new table's version, and every meta table's |
-| `command` | `vendor/bin/schema generate` | What each Schema class says to run instead of editing it |
+| `command` | `vendor/bin/schema generate` | What each Schema class says to run instead of editing it, and the generated marker names |
 | `kinds`, `rules`, `texts` | see above | |
 | `shapes` | `methods` | Where a length-taking callback's adapter goes: `methods` on the Schema class, or `functions` in the functions file |
 

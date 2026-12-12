@@ -104,6 +104,10 @@ with `acme_add_ticket_meta()`, `_get_`, `_update_`, `_delete_` and
 `acme_delete_ticket_meta_by_key()`, which removes a key from every ticket
 through `delete_metadata()`'s delete-all mode, so core clears the caches.
 
+`"global": true` on a table keeps one for a whole multisite network, under the
+network's prefix, rather than one a site: for rows about accounts, which are
+the network's. Its meta table goes with it, and a single site sees no change.
+
 ## Groups
 
 <!-- docs-check: skip (a path in the plugin using it) -->

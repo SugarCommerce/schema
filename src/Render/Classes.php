@@ -89,7 +89,9 @@ final class Classes {
 		$out    = [];
 
 		$out[ "{$dir}/Schemas/{$many}.php" ] = $this->schema_class( $ns, $many, $why, Columns::owned( Columns::base( $table ), $sing ), Columns::indexes( $table ) );
-		$out[ "{$dir}/Tables/{$many}.php" ]  = $this->table_class( $ns, $many, $plural, $why, self::fqn_literal( "{$ns}\\Schemas\\{$many}" ), $version, Value::truthy( $table['drop'] ?? false ) );
+		$global = Value::truthy( $table['global'] ?? false );
+
+		$out[ "{$dir}/Tables/{$many}.php" ] = $this->table_class( $ns, $many, $plural, $why, self::fqn_literal( "{$ns}\\Schemas\\{$many}" ), $version, Value::truthy( $table['drop'] ?? false ), $global );
 
 		if ( Value::truthy( $table['meta'] ?? false ) ) {
 			$key     = $this->config->get( 'prefix' ) . "_{$sing}_id";
@@ -97,7 +99,7 @@ final class Classes {
 			$indexes = Columns::meta_indexes( $key );
 
 			$out[ "{$dir}/Schemas/{$single}Meta.php" ] = $this->schema_class( $ns, "{$single}Meta", "Columns for the {$sing}meta table.", $columns, $indexes );
-			$out[ "{$dir}/Tables/{$single}Meta.php" ]  = $this->table_class( $ns, "{$single}Meta", "{$sing}meta", "Arbitrary metadata for a {$sing}.", self::fqn_literal( "{$ns}\\Schemas\\{$single}Meta" ), (string) $this->config->get( 'initial_version' ) );
+			$out[ "{$dir}/Tables/{$single}Meta.php" ]  = $this->table_class( $ns, "{$single}Meta", "{$sing}meta", "Arbitrary metadata for a {$sing}.", self::fqn_literal( "{$ns}\\Schemas\\{$single}Meta" ), (string) $this->config->get( 'initial_version' ), false, $global );
 		}
 
 		$out[ "{$dir}/Queries/{$single}.php" ] = $this->query_class( $ns, $plural, $table );
@@ -294,11 +296,12 @@ final class Classes {
 	 * @param string $schema  The Schema class, as a PHP string literal's contents.
 	 * @param string $version Its version.
 	 * @param bool   $drop    Whether an upgrade drops what the schema removed.
+	 * @param bool   $global  Whether a multisite network keeps one table, not one a site.
 	 *
 	 * @return string
 	 * @since 1.0.0
 	 */
-	private function table_class( string $ns, string $name, string $table, string $desc, string $schema, string $version, bool $drop = false ): string {
+	private function table_class( string $ns, string $name, string $table, string $desc, string $schema, string $version, bool $drop = false, bool $global = false ): string {
 		$base = $this->config->get( 'bases' )['table'];
 
 		return $this->since(
@@ -314,6 +317,7 @@ final class Classes {
 					'{schema_file}' => (string) $this->config->get( 'schema' ),
 					'{version}'     => $version,
 					'{reconcile}'   => $drop ? strtr( Template::get( 'reconcile' ), [ '{schema_file}' => (string) $this->config->get( 'schema' ) ] ) : '',
+					'{global}'      => $global ? strtr( Template::get( 'global' ), [ '{schema_file}' => (string) $this->config->get( 'schema' ) ] ) : '',
 				]
 			)
 		);

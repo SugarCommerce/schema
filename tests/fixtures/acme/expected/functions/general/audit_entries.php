@@ -201,7 +201,7 @@ function acme_count_audit_entries( array $args = array() ): int {
 function acme_get_audit_entry_counts( array $args = array(), string $column = 'status' ): array {
 	$rows = ( new AuditEntry() )->query(
 		array_merge(
-			array_diff_key( $args, array_flip( array( 'count', 'fields', 'offset', 'orderby', 'order' ) ) ),
+			AuditEntry::filters( $args ),
 			array(
 				'number'    => 0,
 				'groupby'   => $column,
@@ -273,7 +273,7 @@ function acme_get_audit_entry_stats( string $function, string $column, array $ar
 	if ( $known ) {
 		$result = $query->query(
 			array_merge(
-				array_diff_key( $args, array_flip( array( 'count', 'fields', 'offset', 'orderby', 'order' ) ) ),
+				AuditEntry::filters( $args ),
 				array(
 					'number'    => 0,
 					'aggregate' => array( 'value' => array( $function, $column ) ),

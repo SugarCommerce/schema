@@ -201,7 +201,7 @@ function acme_count_tickets( array $args = array() ): int {
 function acme_get_ticket_counts( array $args = array(), string $column = 'status' ): array {
 	$rows = ( new Ticket() )->query(
 		array_merge(
-			array_diff_key( $args, array_flip( array( 'count', 'fields', 'offset', 'orderby', 'order' ) ) ),
+			Ticket::filters( $args ),
 			array(
 				'number'    => 0,
 				'groupby'   => $column,
@@ -273,7 +273,7 @@ function acme_get_ticket_stats( string $function, string $column, array $args = 
 	if ( $known ) {
 		$result = $query->query(
 			array_merge(
-				array_diff_key( $args, array_flip( array( 'count', 'fields', 'offset', 'orderby', 'order' ) ) ),
+				Ticket::filters( $args ),
 				array(
 					'number'    => 0,
 					'aggregate' => array( 'value' => array( $function, $column ) ),

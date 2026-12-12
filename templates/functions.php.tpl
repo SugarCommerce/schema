@@ -191,7 +191,7 @@ function {fp}_count_{plural}( array $args = array() ): int {
 function {fp}_get_{sing}_counts( array $args = array(), string $column = 'status' ): array {
 	$rows = ( new {Sing}() )->query(
 		array_merge(
-			array_diff_key( $args, array_flip( array( 'count', 'fields', 'offset', 'orderby', 'order' ) ) ),
+			{Sing}::filters( $args ),
 			array(
 				'number'    => 0,
 				'groupby'   => $column,
@@ -263,7 +263,7 @@ function {fp}_get_{sing}_stats( string $function, string $column, array $args = 
 	if ( $known ) {
 		$result = $query->query(
 			array_merge(
-				array_diff_key( $args, array_flip( array( 'count', 'fields', 'offset', 'orderby', 'order' ) ) ),
+				{Sing}::filters( $args ),
 				array(
 					'number'    => 0,
 					'aggregate' => array( 'value' => array( $function, $column ) ),

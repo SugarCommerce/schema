@@ -82,7 +82,7 @@ function acme_get_ticket_reply_by( string $field = '', $value = '' ) {
  * @since 1.0.0
  */
 function acme_get_ticket_replies_by_id( array $ids ): array {
-	$ids   = array_values( array_unique( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => $id > 0 ) ) );
+	$ids   = TicketReply::id_list( $ids );
 	$found = array() === $ids ? array() : ( new TicketReply() )->get_items_by_id( $ids );
 	$items = array();
 

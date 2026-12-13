@@ -27,6 +27,16 @@ use SugarCommerce\Schema\Render\Header;
 final class Guard {
 
 	/**
+	 * What each functions file declares, and whether this tool wrote it,
+	 * by its path: kept for the run. A guard is made for one run, and
+	 * asked before that run writes anything.
+	 *
+	 * @since 1.1.0
+	 * @var array<string, array{0: array<int, string>, 1: bool}>
+	 */
+	private array $declared = [];
+
+	/**
 	 * A guard over one project's generated files.
 	 *
 	 * @param Config $config The settings.
@@ -128,6 +138,11 @@ final class Guard {
 	 * written is returned for removal: same name, and nothing in it that is
 	 * not generated.
 	 *
+	 * So is a copy under another name: the one this tool gave the file
+	 * before (`ticket_replies.php`, now `ticket-replies.php`). That one must
+	 * say it was generated and hold nothing but these functions; a
+	 * hand-written file is never taken for its name not matching.
+	 *
 	 * @param string $path Relative to the root: where the file now goes.
 	 * @param string $body What will be written there.
 	 *
@@ -149,17 +164,21 @@ final class Guard {
 		$files = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $dir, \FilesystemIterator::SKIP_DOTS ) );
 
 		foreach ( $files as $file ) {
-			if ( $file->getFilename() !== $name ) {
-				continue;
-			}
-
 			$relative = $root . substr( $file->getPathname(), strlen( $dir ) );
 
-			if ( $relative === $path ) {
+			if ( $relative === $path || 'php' !== $file->getExtension() ) {
 				continue;
 			}
 
-			$theirs = Functions::defined_in( (string) $this->read( $relative ) );
+			[ $theirs, $generated ] = $this->declared( $relative );
+
+			if ( $file->getFilename() !== $name ) {
+				if ( $generated && [] !== $theirs && [] === array_diff( $theirs, $ours ) ) {
+					$stale[] = $relative;
+				}
+
+				continue;
+			}
 
 			if ( [] !== array_diff( $theirs, $ours ) ) {
 				throw new GeneratorException(
@@ -228,6 +247,25 @@ final class Guard {
 		sort( $stale );
 
 		return $stale;
+	}
+
+	/**
+	 * The functions a file declares and whether this tool wrote it, read
+	 * once a run: every table's file is looked for among all the others.
+	 *
+	 * @param string $path Relative to the root.
+	 *
+	 * @return array{0: array<int, string>, 1: bool}
+	 * @since 1.1.0
+	 */
+	private function declared( string $path ): array {
+		if ( ! isset( $this->declared[ $path ] ) ) {
+			$text = (string) $this->read( $path );
+
+			$this->declared[ $path ] = [ Functions::defined_in( $text ), str_contains( $text, Header::MARKER ) ];
+		}
+
+		return $this->declared[ $path ];
 	}
 
 	/**

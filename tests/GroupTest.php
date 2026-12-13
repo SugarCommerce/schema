@@ -99,7 +99,7 @@ final class GroupTest extends TestCase {
 			'row'        => [ 'src/Database/Tickets/Rows/Ticket.php', "namespace Acme\\Database\\Tickets\\Rows;\n" ],
 			'row trait'  => [ 'src/Database/Tickets/Rows/Ticket.php', "\tuse Concerns\\Ticket;\n" ],
 			'functions'  => [ 'functions/tickets/tickets.php', "use Acme\\Database\\Tickets\\Queries\\Ticket;\nuse Acme\\Database\\Tickets\\Rows\\Ticket as TicketRow;\n" ],
-			'flat'       => [ 'functions/general/audit_entries.php', "use Acme\\Database\\Queries\\AuditEntry;\n" ],
+			'flat'       => [ 'functions/general/audit-entries.php', "use Acme\\Database\\Queries\\AuditEntry;\n" ],
 		];
 	}
 

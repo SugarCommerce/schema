@@ -60,8 +60,25 @@ final class Functions {
 	public function path( string $plural, array $table ): string {
 		$folder = trim( (string) ( $table['functions_dir'] ?? '' ), '/' );
 		$root   = $this->config->get( 'paths' )['functions'];
+		$file   = self::file_name( $plural );
 
-		return '' === $folder ? "{$root}/{$plural}.php" : "{$root}/{$folder}/{$plural}.php";
+		return '' === $folder ? "{$root}/{$file}.php" : "{$root}/{$folder}/{$file}.php";
+	}
+
+	/**
+	 * What a table's functions file is called, without its extension.
+	 *
+	 * The table's name as WordPress names a file: words joined by hyphens.
+	 * `ticket_replies` is in `ticket-replies.php`, beside the hand-written
+	 * `ticket-details.php`.
+	 *
+	 * @param string $plural The table's name.
+	 *
+	 * @return string
+	 * @since 1.1.0
+	 */
+	public static function file_name( string $plural ): string {
+		return str_replace( '_', '-', $plural );
 	}
 
 	/**

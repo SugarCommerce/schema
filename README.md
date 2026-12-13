@@ -98,7 +98,8 @@ composer require --dev sugarcommerce/schema
 <!-- docs-check: skip (a path in the plugin using it) -->
 Then `composer schema:generate` writes `src/Database/{Schemas,Tables,Queries,Rows}/`,
 `src/Database/Components/Core.php`, `functions/tickets/tickets.php` and
-`bin/schema.lock.json`. Every table gets an `id`, `date_created` and
+`bin/schema.lock.json`. A functions file is named as WordPress names files:
+the `ticket_replies` table's is `ticket-replies.php`. Every table gets an `id`, `date_created` and
 `date_modified`; `"uuid": true` adds a `uuid`, and `"meta": true` a meta table
 with `acme_add_ticket_meta()`, `_get_`, `_update_`, `_delete_` and
 `acme_delete_ticket_meta_by_key()`, which removes a key from every ticket
@@ -244,7 +245,8 @@ generated one: `functions/tickets/ticket-details.php`. The generator stops,
 before writing anything, rather than overwrite a Table class with a
 `__{version}()` upgrade routine in it, a functions file with a function it
 does not generate, or an old copy of a table's functions in another folder
-that has functions of its own.
+that has functions of its own. A copy it wrote before under another name or
+in another folder is removed, so nothing is declared twice.
 
 Every generated file's header ends with the marker, `@generated` and the
 `command` setting:

@@ -171,7 +171,7 @@ final class GoldenTest extends TestCase {
 		( new Generator( Config::load( $dir ) ) )->generate( [ 'ticket_replies' ] );
 
 		$this->assertFileExists( "{$dir}/src/Database/Schemas/TicketReplies.php" );
-		$this->assertFileExists( "{$dir}/functions/tickets/ticket_replies.php" );
+		$this->assertFileExists( "{$dir}/functions/tickets/ticket-replies.php" );
 		$this->assertFileDoesNotExist( "{$dir}/src/Database/Schemas/Tickets.php" );
 		$this->assertFileDoesNotExist( "{$dir}/functions/tickets/tickets.php" );
 		$this->assertFileEquals( self::fixture( 'acme/expected/src/Database/Components/Core.php' ), "{$dir}/src/Database/Components/Core.php" );

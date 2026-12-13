@@ -24,7 +24,7 @@ final class {name} extends {base} {
 	 * @var string
 	 * @since 1.0.0
 	 */
-	protected $prefix = '{prefix}';{global}
+	protected $prefix = '{prefix}';{global}{engine}
 
 	/**
 	 * The class describing this table's columns and indexes.

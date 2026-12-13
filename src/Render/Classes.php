@@ -13,6 +13,7 @@ declare( strict_types=1 );
 namespace SugarCommerce\Schema\Render;
 
 use SugarCommerce\Schema\Config;
+use SugarCommerce\Schema\GeneratorException;
 use SugarCommerce\Schema\Support\Value;
 
 /**
@@ -39,6 +40,13 @@ use SugarCommerce\Schema\Support\Value;
  * @since 1.0.0
  */
 final class Classes {
+
+	/**
+	 * The storage engines a table can name, as they are spelled.
+	 *
+	 * @since 1.0.0
+	 */
+	private const ENGINES = [ 'InnoDB', 'MyISAM', 'Aria', 'MEMORY' ];
 
 	/**
 	 * What a column's kind is worked out by.
@@ -89,9 +97,11 @@ final class Classes {
 		$out    = [];
 
 		$out[ "{$dir}/Schemas/{$many}.php" ] = $this->schema_class( $ns, $many, $why, Columns::owned( Columns::base( $table ), $sing ), Columns::indexes( $table ) );
-		$global = Value::truthy( $table['global'] ?? false );
 
-		$out[ "{$dir}/Tables/{$many}.php" ] = $this->table_class( $ns, $many, $plural, $why, self::fqn_literal( "{$ns}\\Schemas\\{$many}" ), $version, Value::truthy( $table['drop'] ?? false ), $global );
+		$global = Value::truthy( $table['global'] ?? false );
+		$engine = self::engine( $table['engine'] ?? '', $plural );
+
+		$out[ "{$dir}/Tables/{$many}.php" ] = $this->table_class( $ns, $many, $plural, $why, self::fqn_literal( "{$ns}\\Schemas\\{$many}" ), $version, Value::truthy( $table['drop'] ?? false ), $global, $engine );
 
 		if ( Value::truthy( $table['meta'] ?? false ) ) {
 			$key     = $this->config->get( 'prefix' ) . "_{$sing}_id";
@@ -99,7 +109,7 @@ final class Classes {
 			$indexes = Columns::meta_indexes( $key );
 
 			$out[ "{$dir}/Schemas/{$single}Meta.php" ] = $this->schema_class( $ns, "{$single}Meta", "Columns for the {$sing}meta table.", $columns, $indexes );
-			$out[ "{$dir}/Tables/{$single}Meta.php" ]  = $this->table_class( $ns, "{$single}Meta", "{$sing}meta", "Arbitrary metadata for a {$sing}.", self::fqn_literal( "{$ns}\\Schemas\\{$single}Meta" ), (string) $this->config->get( 'initial_version' ), false, $global );
+			$out[ "{$dir}/Tables/{$single}Meta.php" ]  = $this->table_class( $ns, "{$single}Meta", "{$sing}meta", "Arbitrary metadata for a {$sing}.", self::fqn_literal( "{$ns}\\Schemas\\{$single}Meta" ), (string) $this->config->get( 'initial_version' ), false, $global, $engine );
 		}
 
 		$out[ "{$dir}/Queries/{$single}.php" ] = $this->query_class( $ns, $plural, $table );
@@ -287,6 +297,37 @@ final class Classes {
 	}
 
 	/**
+	 * A table's storage engine, as it is spelled: `"engine": "InnoDB"`.
+	 *
+	 * Left out, the server's default is used, as WordPress's own tables
+	 * are. Named when the table needs what only one engine gives: an index
+	 * of more than 1,000 bytes is refused by MyISAM, and the whole table
+	 * with it.
+	 *
+	 * @param mixed  $value What the schema says.
+	 * @param string $table The table, for the message.
+	 *
+	 * @return string '' when nothing is named.
+	 * @throws GeneratorException When it is not an engine there is.
+	 * @since 1.0.0
+	 */
+	private static function engine( mixed $value, string $table ): string {
+		if ( ! Value::truthy( $value ) ) {
+			return '';
+		}
+
+		foreach ( self::ENGINES as $engine ) {
+			if ( 0 === strcasecmp( $engine, (string) $value ) ) {
+				return $engine;
+			}
+		}
+
+		throw new GeneratorException(
+			sprintf( 'Table "%s": "%s" is not a storage engine. Use one of %s, or leave "engine" out for the server\'s default.', $table, Value::text( $value ), implode( ', ', self::ENGINES ) )
+		);
+	}
+
+	/**
 	 * A Table class.
 	 *
 	 * @param string $ns      Its namespace, without the kind.
@@ -297,11 +338,12 @@ final class Classes {
 	 * @param string $version Its version.
 	 * @param bool   $drop    Whether an upgrade drops what the schema removed.
 	 * @param bool   $global  Whether a multisite network keeps one table, not one a site.
+	 * @param string $engine  The storage engine it names; '' for the server's default.
 	 *
 	 * @return string
 	 * @since 1.0.0
 	 */
-	private function table_class( string $ns, string $name, string $table, string $desc, string $schema, string $version, bool $drop = false, bool $global = false ): string {
+	private function table_class( string $ns, string $name, string $table, string $desc, string $schema, string $version, bool $drop = false, bool $global = false, string $engine = '' ): string {
 		$base = $this->config->get( 'bases' )['table'];
 
 		return $this->since(
@@ -318,6 +360,13 @@ final class Classes {
 					'{version}'     => $version,
 					'{reconcile}'   => $drop ? strtr( Template::get( 'reconcile' ), [ '{schema_file}' => (string) $this->config->get( 'schema' ) ] ) : '',
 					'{global}'      => $global ? strtr( Template::get( 'global' ), [ '{schema_file}' => (string) $this->config->get( 'schema' ) ] ) : '',
+					'{engine}'      => '' === $engine ? '' : strtr(
+						Template::get( 'engine' ),
+						[
+							'{engine}'      => $engine,
+							'{schema_file}' => (string) $this->config->get( 'schema' ),
+						]
+					),
 				]
 			)
 		);

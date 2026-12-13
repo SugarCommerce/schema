@@ -108,6 +108,13 @@ through `delete_metadata()`'s delete-all mode, so core clears the caches.
 network's prefix, rather than one a site: for rows about accounts, which are
 the network's. Its meta table goes with it, and a single site sees no change.
 
+`"engine": "InnoDB"` names the table's storage engine (and its meta table's)
+instead of leaving it to the server's default, which is what WordPress's own
+tables do. Name it when the table needs what one engine gives: MyISAM refuses
+an index longer than 1,000 bytes -- a covering index of a few `varchar`
+columns in utf8mb4 -- and the whole `CREATE TABLE` with it. `InnoDB`,
+`MyISAM`, `Aria` or `MEMORY`, in any case; anything else stops the generator.
+
 ## Groups
 
 <!-- docs-check: skip (a path in the plugin using it) -->

@@ -186,6 +186,23 @@ final class Reconciler {
 	}
 
 	/**
+	 * A condition for the rows where a column holds something.
+	 *
+	 * Nothing is null, '', nought or the zero date: what a row holds that
+	 * never set it. Asked of the value's text, because MySQL reads 'USD'
+	 * as 0 beside a number, and refuses a date beside an empty string.
+	 *
+	 * @param string $name The column, quoted.
+	 *
+	 * @return string
+	 * @since 1.0.0
+	 */
+	private static function has_value( string $name ): string {
+		// A binary value that is no text has none to ask about, and is one.
+		return "{$name} IS NOT NULL AND COALESCE( CAST( {$name} AS CHAR ), '?' ) NOT REGEXP '^(0([.]0+)?|0000-00-00( 00:00:00([.]0+)?)?)?$'";
+	}
+
+	/**
 	 * One column, as MySQL wants it declared.
 	 *
 	 * @param array<string, string> $column The definition.
@@ -385,7 +402,12 @@ final class Reconciler {
 				// A migration is what renames a column. This only removes one
 				// that no longer holds anything.
 				$name = self::identifier( $column );
-				$rows = (int) $db->get_var( "SELECT COUNT(*) FROM {$quoted} WHERE {$name} IS NOT NULL AND {$name} != '' AND {$name} != 0" );
+				$rows = $db->get_var( "SELECT COUNT(*) FROM {$quoted} WHERE " . self::has_value( $name ) );
+
+				if ( null === $rows && ! $force ) {
+					printf( "      left alone: its rows could not be counted. %s\n", $db->last_error );
+					continue;
+				}
 
 				if ( $rows > 0 && ! $force ) {
 					printf( "      left alone: %d rows still have a value. If this is a rename, migrate it; --force to drop anyway.\n", $rows );
@@ -424,11 +446,16 @@ final class Reconciler {
 
 			foreach ( $orphans as $orphan ) {
 				$name = self::identifier( $prefix . $orphan );
-				$rows = (int) $db->get_var( "SELECT COUNT(*) FROM {$name}" );
+				$rows = $db->get_var( "SELECT COUNT(*) FROM {$name}" );
 
 				printf( "    %-26s %d rows\n", $orphan, $rows );
 
 				if ( ! $apply || ! $drop ) {
+					continue;
+				}
+
+				if ( null === $rows ) {
+					printf( "      left alone: its rows could not be counted. %s\n", $db->last_error );
 					continue;
 				}
 

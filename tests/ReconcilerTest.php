@@ -67,10 +67,17 @@ final class ReconcilerTest extends TestCase {
 			public array $ran = [];
 
 			/**
+			 * Counts asked for.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $asked = [];
+
+			/**
 			 * Constructor.
 			 *
 			 * @param array<string, array<int, string>> $tables Tables.
-			 * @param array<string, int>                $rows   Counts.
+			 * @param array<string, int|null>           $rows   Counts; null for a query that fails.
 			 */
 			public function __construct( private array $tables, private array $rows ) {
 			}
@@ -120,9 +127,11 @@ final class ReconcilerTest extends TestCase {
 			 *
 			 * @param string $query Query.
 			 *
-			 * @return int
+			 * @return int|null
 			 */
-			public function get_var( string $query ): int {
+			public function get_var( string $query ): ?int {
+				$this->asked[] = $query;
+
 				foreach ( $this->rows as $fragment => $count ) {
 					if ( str_contains( $query, $fragment ) ) {
 						return $count;
@@ -330,6 +339,65 @@ final class ReconcilerTest extends TestCase {
 		self::reconcile_run( $reconciler, true, true, true );
 
 		$this->assertContains( 'ALTER TABLE `wp_acme_audit_entries` DROP COLUMN `full_one`', $db->ran, '--force drops it anyway.' );
+	}
+
+	/**
+	 * What counts as a value is asked of the text of it.
+	 *
+	 * MySQL reads 'USD' as 0 beside a number and refuses a date beside an
+	 * empty string, so `!= '' AND != 0` counted no text and failed on a
+	 * date, and a column full of either was dropped as an empty one.
+	 *
+	 * @return void
+	 */
+	public function test_values_are_counted_as_text(): void {
+		$live = [ 'id', 'object_type', 'object_id', 'total', 'currency', 'date_seen', 'date_created', 'date_modified' ];
+
+		[ $reconciler, $db ] = $this->reconciler( [ 'audit_entries' => $live ] );
+
+		self::reconcile_run( $reconciler, true, true );
+
+		$this->assertCount( 1, $db->asked );
+		$this->assertStringContainsString( 'CAST( `currency` AS CHAR )', $db->asked[0] );
+		$this->assertStringNotContainsString( '!= 0', $db->asked[0] );
+		$this->assertStringNotContainsString( "`currency` != ''", $db->asked[0] );
+
+		// The expression's own pattern: what an unset column holds, and
+		// what one with a value does.
+		$this->assertSame( 1, preg_match( "/NOT REGEXP '([^']+)'/", $db->asked[0], $m ) );
+
+		foreach ( [ '', '0', '0.00', '0000-00-00', '0000-00-00 00:00:00', '0000-00-00 00:00:00.000000' ] as $unset ) {
+			$this->assertMatchesRegularExpression( '/' . $m[1] . '/', $unset );
+		}
+
+		foreach ( [ 'USD', '{"a":1}', '3 seats', '10', '0.10', '-1', '2026-01-02 03:04:05' ] as $value ) {
+			$this->assertDoesNotMatchRegularExpression( '/' . $m[1] . '/', $value );
+		}
+	}
+
+	/**
+	 * A count that fails is not a count of nought: nothing is dropped on it.
+	 *
+	 * @return void
+	 */
+	public function test_drop_spares_what_could_not_be_counted(): void {
+		$live = [ 'id', 'object_type', 'object_id', 'total', 'unread', 'date_seen', 'date_created', 'date_modified' ];
+
+		[ $reconciler, $db ] = $this->reconciler(
+			[
+				'audit_entries' => $live,
+				'gone'          => [ 'id' ],
+			],
+			[
+				'`unread` IS NOT NULL' => null,
+				'`wp_acme_gone`'       => null,
+			]
+		);
+
+		[ , $out ] = self::reconcile_run( $reconciler, true, true );
+
+		$this->assertCount( 0, array_filter( $db->ran, static fn( string $q ): bool => str_contains( $q, 'DROP' ) ) );
+		$this->assertSame( 2, substr_count( $out, 'left alone: its rows could not be counted' ) );
 	}
 
 	/**

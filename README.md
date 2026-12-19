@@ -17,7 +17,7 @@ table a version that rises when, and only when, its columns or indexes
 change, so BerlinDB upgrades existing sites without a migration routine.
 
 The generated classes extend the runtime in
-[sugarcommerce/data](https://github.com/sugarcommerce/data) by default; the
+[sugarcommerce/custom-tables](https://github.com/sugarcommerce/custom-tables) by default; the
 two are meant to be used together.
 
 ## Features
@@ -29,7 +29,7 @@ two are meant to be used together.
   `{prefix}_pre_delete_order` returning false refuses a delete, whoever asks
 * Generate `{prefix}_get_orders_by_id( $ids )`: many rows by id, the ones not
   read yet in one query and an id with no row remembered as having none
-  (the query base's `get_items_by_id()`, sugarcommerce/data), each filtered
+  (the query base's `get_items_by_id()`, sugarcommerce/custom-tables), each filtered
   as `_get_order()` filters one
 * Generate the figures a report or an add-on needs without SQL:
   `{prefix}_get_order_counts( $args, 'status' )` (how many of each status, one
@@ -309,7 +309,7 @@ file, then `--config=file.json`, each over the one before.
 | `prefix` | required | Table prefix, cache groups, meta type |
 | `function_prefix`, `hook_prefix` | `prefix` | CRUD function names; their hooks |
 | `kern` | `BerlinDB\Database\Kern` | Where Schema, Table and Row come from |
-| `bases` | Kern's, and `SugarCommerce\Data\Query` | `schema`, `table`, `row`, `query`: the classes extended |
+| `bases` | Kern's, and `SugarCommerce\CustomTables\Query` | `schema`, `table`, `row`, `query`: the classes extended |
 | `register_function`, `register_action` | `{prefix}_register_component(s)` | What the generated `Core` calls and hooks |
 | `default_number` | `100` | PHP for how many rows `_get_{plural}()` returns unasked |
 | `schema`, `lock` | `bin/schema.json`, beside it | |

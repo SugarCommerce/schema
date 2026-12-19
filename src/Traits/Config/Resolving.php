@@ -69,12 +69,12 @@ trait Resolving {
 			}
 		}
 
-		// sugarcommerce/data's Query, beside this package: named from the
+		// sugarcommerce/custom-tables's Query, beside this package: named from the
 		// package's own vendor namespace (Config's, not this trait's)
 		// rather than written out, so a build that renames one renames the
 		// other.
 		if ( '' === $v['bases']['query'] ) {
-			$v['bases']['query'] = strstr( self::class, '\\', true ) . '\\Data\\Query';
+			$v['bases']['query'] = strstr( self::class, '\\', true ) . '\\CustomTables\\Query';
 		}
 
 		foreach ( $v['bases'] as $key => $class ) {

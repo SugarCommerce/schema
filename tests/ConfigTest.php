@@ -73,7 +73,7 @@ final class ConfigTest extends TestCase {
 				'schema' => 'Acme\\Vendor\\BerlinDB\\Database\\Kern\\Schema',
 				'table'  => 'Acme\\Vendor\\BerlinDB\\Database\\Kern\\Table',
 				'row'    => 'Acme\\Vendor\\BerlinDB\\Database\\Kern\\Row',
-				'query'  => 'SugarCommerce\\Data\\Query',
+				'query'  => 'SugarCommerce\\CustomTables\\Query',
 			],
 			$config->get( 'bases' )
 		);

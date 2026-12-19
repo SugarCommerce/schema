@@ -93,7 +93,7 @@ class TicketReply extends Row {
 	/**
 	 * Finish a row made from what the database returned: its id an
 	 * integer. In init(), not a constructor, so a query can make the row
-	 * without configuring it (sugarcommerce/data's Hydrate).
+	 * without configuring it (sugarcommerce/custom-tables's Hydrate).
 	 *
 	 * @return void
 	 * @since 1.0.0

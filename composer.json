@@ -3,7 +3,7 @@
   "description": "Generate a WordPress plugin's custom table code from one JSON file.",
   "type": "library",
   "license": "GPL-2.0-or-later",
-  "homepage": "https://github.com/sugarcommerce/schema",
+  "homepage": "https://github.com/SugarCommerce/schema",
   "authors": [
     {
       "name": "David Sherlock",
@@ -62,7 +62,7 @@
     "format:check": "phpcs --standard=phpcs-format.xml.dist"
   },
   "support": {
-    "issues": "https://github.com/sugarcommerce/schema/issues",
-    "source": "https://github.com/sugarcommerce/schema"
+    "issues": "https://github.com/SugarCommerce/schema/issues",
+    "source": "https://github.com/SugarCommerce/schema"
   }
 }

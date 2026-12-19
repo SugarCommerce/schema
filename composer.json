@@ -1,6 +1,6 @@
 {
   "name": "sugarcommerce/schema",
-  "description": "Describe a WordPress plugin's custom tables in one JSON file and generate the BerlinDB classes, the CRUD functions and the table versions from it.",
+  "description": "Generate a WordPress plugin's custom table code from one JSON file.",
   "type": "library",
   "license": "GPL-2.0-or-later",
   "homepage": "https://github.com/sugarcommerce/schema",

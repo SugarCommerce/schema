@@ -133,9 +133,26 @@ trait Resolving {
 				throw new GeneratorException( "The kind \"{$kind}\" names no function." );
 			}
 
-			$out[ (string) $kind ] = [ $spec[0], ! empty( $spec[1] ) ];
+			$out[ (string) $kind ] = [ self::from_root( $spec[0] ), ! empty( $spec[1] ) ];
 		}
 
 		return $out;
+	}
+
+	/**
+	 * A function or static method named from the root namespace.
+	 *
+	 * The adapters are written inside the Schema class's namespace, where
+	 * `Acme\Shape::id` would mean `<that namespace>\Acme\Shape::id` and
+	 * BerlinDB would be handed a callback that does not exist. A plain
+	 * function name is left alone: PHP falls back to the global one.
+	 *
+	 * @param string $name The name as configured.
+	 *
+	 * @return string
+	 * @since 1.0.0
+	 */
+	private static function from_root( string $name ): string {
+		return str_contains( $name, '\\' ) ? '\\' . ltrim( $name, '\\' ) : $name;
 	}
 }

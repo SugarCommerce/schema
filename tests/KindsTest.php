@@ -266,6 +266,30 @@ final class KindsTest extends TestCase {
 	}
 
 	/**
+	 * A static method in a namespace is named from the root, so the adapter
+	 * a Schema class (itself in a namespace) writes still finds it.
+	 *
+	 * @return void
+	 */
+	public function test_a_method_in_a_namespace_is_named_from_the_root(): void {
+		$kinds = $this->kinds(
+			[
+				'kinds' => [
+					'id'   => 'Acme\\Shape::id',
+					'text' => [ '\\Acme\\Shape::text', true ],
+				],
+			]
+		);
+
+		$this->assertSame( [ "'\\Acme\\Shape::id'", null ], $kinds->shaper( [ 'name' => 'customer_id', 'type' => 'bigint', 'length' => 20 ] ), 'Written without its leading backslash, it is still named from the root.' );
+		$this->assertSame(
+			[ "array( self::class, 'shape_title' )", [ 'title', '\\Acme\\Shape::text', '200' ] ],
+			$kinds->shaper( [ 'name' => 'title', 'type' => 'varchar', 'length' => 200 ] ),
+			'The adapter calls it from inside a namespace, where a relative name would miss.'
+		);
+	}
+
+	/**
 	 * A malformed kind is refused when the settings are read.
 	 *
 	 * @return void
